@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pour &amp; Pause Café</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F1EDFF;--ink:#1B1464;--card:#fff;--accent:#FF5C93;--accent-ink:#fff;--blue:#2B2FD9;--sun:#FFD84D;--muted:#5d57a0;--line:#d9d2f7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#120F3A;--ink:#F1EEFF;--card:#1E1A5C;--muted:#b0abe6;--line:#2f2a80;--blue:#9aa4ff}}
+:root[data-theme="dark"]{--bg:#120F3A;--ink:#F1EEFF;--card:#1E1A5C;--muted:#b0abe6;--line:#2f2a80;--blue:#9aa4ff}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",sans-serif;margin:0;line-height:1.05}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.hero{position:relative;overflow:hidden;background:#2B2FD9;color:#fff;padding:48px 0 44px;border-radius:0 0 36px 36px}
+.hero .wrap{position:relative;z-index:1}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%}
+.hero:before{width:280px;height:280px;background:#FF5C93;right:-80px;top:-60px;animation:pop .8s cubic-bezier(.2,1.4,.4,1) both}
+.hero:after{width:150px;height:150px;background:#FFD84D;right:70px;bottom:-50px;animation:pop .8s .15s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){.hero:before,.hero:after{animation:none}}
+.hero h1{font-size:clamp(38px,10.5vw,72px);font-weight:800;letter-spacing:-.04em;color:#FFD84D}
+.hero p{max-width:30ch;color:#E4E6FF;font-size:19px;margin:16px 0 22px}
+.table{display:inline-flex;align-items:center;gap:10px;background:#FFD84D;color:#1B1464;border-radius:999px;padding:8px 8px 8px 18px;font-weight:700}
+.table select{font:inherit;border:0;border-radius:999px;padding:6px 10px;background:#1B1464;color:#FFD84D;font-weight:700}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;color:#C9CDFF;font-size:14px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:8px;overflow-x:auto;padding:12px 20px}
+nav button{flex:none;font:500 15px "DM Sans";border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.list{padding:8px 0 140px}
+.sec{font-size:28px;margin:24px 0 12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px "Bricolage Grotesque";margin-bottom:28px}
+.logo{width:34px;height:34px;border-radius:50%;background:#FFD84D;color:#1B1464;display:grid;place-items:center;font-weight:800}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;padding:20px 0;border-top:1px solid var(--line)}
+footer a{color:var(--blue);font-weight:700}
+.status{font-weight:700;color:var(--blue)}
+.item{display:grid;grid-template-columns:84px 1fr auto;gap:4px 14px;align-items:center;background:var(--card);border-radius:20px;padding:16px 18px;margin-bottom:12px;box-shadow:0 3px 0 var(--line)}
+.item h3{font-size:21px;font-weight:700}
+.item p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.price{font-family:"Bricolage Grotesque";font-weight:800;font-size:20px;text-align:right;color:var(--blue)}
+.tag{display:inline-block;font-size:12px;font-weight:700;background:#FFD84D;color:#1B1464;border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:3px}
+.qty{grid-column:2 / 4;justify-self:end;display:flex;align-items:center;gap:10px}
+.qty button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);font:700 20px/1 "DM Sans";cursor:pointer}
+.qty button.add{width:auto;border-radius:999px;padding:0 18px;font-size:15px;background:var(--accent);border-color:var(--accent);color:#fff}
+.qty b{min-width:18px;text-align:center}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:6}
+.bar button{pointer-events:auto;display:flex;justify-content:space-between;width:100%;max-width:720px;margin:0 auto;font:700 17px "DM Sans";background:var(--accent);color:var(--accent-ink);border:0;border-radius:16px;padding:16px 20px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.bar[hidden]{display:none}
+dialog{border:0;border-radius:24px 24px 0 0;padding:0;width:min(560px,100%);max-height:88vh;margin:auto auto 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,20,18,.55)}
+.sheet{padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet h2{font-size:30px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.total{font:800 22px "Bricolage Grotesque";padding:16px 0}
+textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);resize:vertical}
+.cta{display:block;text-align:center;text-decoration:none;width:100%;font:700 17px "DM Sans";background:var(--ink);color:var(--bg);border:0;border-radius:14px;padding:16px;margin-top:12px;cursor:pointer}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+#place{background:#25D366;color:#0B2E13}
+.field{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--card);color:var(--ink)}
+.err{color:#d6336c;font-weight:500;min-height:1.2em;margin:6px 0 0}
+.big{font:800 64px "Bricolage Grotesque";color:var(--blue)}
+.pic{grid-row:1 / 3;width:84px;height:84px;border-radius:18px;display:grid;place-items:center}
+.hcup{position:absolute;z-index:1;top:34px;right:14px;width:clamp(120px,32vw,200px);pointer-events:none}
+footer{padding:0 0 120px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">P</span>Pour &amp; Pause Café</div>
+  <h1>Good coffee.<br>Better pauses.</h1>
+  <p>Fresh coffee, slow chai and good food. Order from your seat and we’ll bring it over.</p>
+  <label class="table">Your table
+    <select id="table" aria-label="Table number"></select>
+  </label>
+  <div class="meta"><span>Open daily, 8 am to 11 pm</span><span>Sector 29, Gurugram</span></div>
+</div></header>
+<nav><div class="wrap" id="tabs" role="group" aria-label="Menu categories"></div></nav>
+<main class="wrap"><div class="list" id="list"></div>
+<footer><div class="info"><div><b>Hours</b><br>Daily, 8 am to 11 pm</div><div><b>Find us</b><br>Sector 29, Gurugram</div><div><b>Need help?</b><br><a href="https://wa.me/918949284531" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div><p>Prices include taxes. Tell us about allergies in the order note.</p></footer></main>
+<div class="bar" id="bar" hidden><button id="open"><span id="count"></span><span id="sum"></span></button></div>
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+<script>
+let MENU=[];
+const S={
+cup:c=>`<ellipse cx='50' cy='82' rx='36' ry='7' fill='#1B1464' opacity='.18'/><path d='M22 40h50v20a22 22 0 0 1-22 22h-6a22 22 0 0 1-22-22z' fill='#fff'/><path d='M72 46h6a8 8 0 0 1 0 16h-8' fill='none' stroke='#fff' stroke-width='5'/><ellipse cx='47' cy='40' rx='25' ry='6' fill='${c}'/><path d='M38 28q-4-6 0-12M50 28q-4-6 0-12M62 28q-4-6 0-12' stroke='#fff' stroke-width='3' fill='none' stroke-linecap='round'/>`,
+glass:c=>`<path d='M30 20h40l-5 60H35z' fill='#fff' opacity='.6'/><path d='M33 40h34l-3 40H36z' fill='${c}'/><rect x='40' y='46' width='12' height='12' rx='2' fill='#fff' opacity='.5'/><rect x='52' y='60' width='10' height='10' rx='2' fill='#fff' opacity='.5'/><path d='M58 8l-8 40' stroke='#FF5C93' stroke-width='4' stroke-linecap='round'/>`,
+bun:c=>`<ellipse cx='50' cy='78' rx='36' ry='6' fill='#1B1464' opacity='.18'/><path d='M16 58a34 30 0 0 1 68 0q0 14-34 14t-34-14z' fill='${c}'/><path d='M24 52q26-10 52 0' stroke='#fff' stroke-width='4' fill='none' opacity='.7' stroke-linecap='round'/><rect x='30' y='58' width='40' height='8' rx='4' fill='#FFF3C4'/>`,
+toast:c=>`<path d='M20 40a16 16 0 0 1 14-16 16 16 0 0 1 32 0 16 16 0 0 1 14 16v38H20z' fill='#EBC58A'/><path d='M28 44h44v28H28z' fill='${c}'/><circle cx='40' cy='54' r='3' fill='#fff' opacity='.7'/><circle cx='58' cy='62' r='3' fill='#fff' opacity='.7'/>`,
+sand:c=>`<path d='M14 66L50 20l36 46z' fill='#EBC58A'/><path d='M22 66l28-34 28 34z' fill='#6DBE5B'/><path d='M30 66l20-24 20 24z' fill='${c}'/><path d='M14 66h72v8H14z' fill='#D9A765'/>`,
+cake:c=>`<ellipse cx='50' cy='80' rx='38' ry='6' fill='#1B1464' opacity='.18'/><path d='M14 74h72V42L14 58z' fill='#F6D88B'/><path d='M14 58L86 42v-8L14 48z' fill='${c}'/>`,
+brown:c=>`<ellipse cx='50' cy='80' rx='38' ry='6' fill='#1B1464' opacity='.18'/><rect x='20' y='46' width='60' height='30' rx='6' fill='${c}'/><circle cx='50' cy='38' r='14' fill='#fff'/><circle cx='34' cy='58' r='3' fill='#C9A27A'/><circle cx='62' cy='62' r='3' fill='#C9A27A'/>`,
+jar:c=>`<rect x='28' y='28' width='44' height='52' rx='8' fill='#fff' opacity='.6'/><rect x='28' y='44' width='44' height='12' fill='${c}'/><rect x='28' y='56' width='44' height='10' fill='#fff'/><rect x='28' y='66' width='44' height='14' rx='6' fill='${c}'/><rect x='26' y='20' width='48' height='10' rx='3' fill='#FF5C93'/>`
+};
+const ART={"Filter coffee":["cup","#6B3E26","#FFD84D"],"Flat white":["cup","#B98B63","#FFD84D"],"Cold brew":["glass","#4A2A1A","#FFD84D"],"Cappuccino":["cup","#9A6B48","#FFD84D"],"Masala chai":["cup","#C68B4E","#C9C3FF"],"Kesar chai":["cup","#F2A93B","#C9C3FF"],"Hot chocolate":["cup","#5A3320","#C9C3FF"],"Maska bun":["bun","#E9A85C","#FFB3CD"],"Chilli cheese toast":["toast","#FFC83D","#FFB3CD"],"Avocado toast":["toast","#8FBF4A","#FFB3CD"],"Veg club sandwich":["sand","#FF5C93","#FFB3CD"],"Basque cheesecake":["cake","#9A5A2B","#9DB0FF"],"Walnut brownie":["brown","#4A2A1A","#9DB0FF"],"Tiramisu jar":["jar","#C9A27A","#9DB0FF"]};
+const pic=n=>{const[k,c,bg]=ART[n]||ART["Filter coffee"];return`<div class='pic' style='background:${bg}'><svg viewBox='0 0 100 100' width='72' height='72' aria-hidden='true'>${S[k](c)}</svg></div>`};
+const $=s=>document.querySelector(s),money=n=>"₹"+n;
+let cat=-1,cart={},table=1;
+const m=location.hash.match(/^#table-(\d+)$/);if(m)table=Math.min(30,Math.max(1,+m[1]));
+$("#table").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}" ${i+1==table?"selected":""}>${i+1}</option>`).join("");
+$("#table").onchange=e=>{table=+e.target.value;try{history.replaceState(null,"","#table-"+table)}catch(_){}};
+const find=n=>MENU.flatMap(g=>g.i).find(x=>x[0]==n);
+function tabs(){$("#tabs").innerHTML=[{c:"All"},...MENU].map((g,i)=>`<button aria-pressed="${i-1==cat}" data-i="${i-1}">${g.c}</button>`).join("");
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{cat=+b.dataset.i;tabs();list()})}
+function ctl(n){const q=cart[n]||0;return q?`<button data-a="-" data-n="${n}" aria-label="Remove one ${n}">−</button><b>${q}</b><button data-a="+" data-n="${n}" aria-label="Add one ${n}">+</button>`:`<button class="add" data-a="+" data-n="${n}">Add</button>`}
+const card=([n,d,p,t])=>`<div class="item">${pic(n)}<div><h3>${n}${t?`<span class="tag">${t}</span>`:""}</h3><p>${d}</p></div><div class="price">${money(p)}</div><div class="qty">${ctl(n)}</div></div>`;
+function list(){$("#list").innerHTML=(cat<0?MENU:[MENU[cat]]).map(g=>(cat<0?`<h2 class="sec">${g.c}</h2>`:"")+g.i.map(card).join("")).join("");bar()}
+function change(n,d){cart[n]=Math.max(0,(cart[n]||0)+d);if(!cart[n])delete cart[n];list();if($("#dlg").open)sheet()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)change(b.dataset.n,b.dataset.a=="+"?1:-1)});
+const tot=()=>Object.entries(cart).reduce((s,[n,q])=>s+find(n)[2]*q,0),cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+function bar(){const c=cnt();$("#bar").hidden=!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
+function sheet(){const ents=Object.entries(cart);
+if(!ents.length){$("#dlg").close();return}
+$("#sheet").innerHTML=`<h2>Your order</h2><p style="margin:0 0 8px;color:var(--muted)">Table ${table}</p>${ents.map(([n,q])=>`<div class="row"><span>${n}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
+<div class="row total"><span>Total</span><span>${money(tot())}</span></div>
+<input id="gname" class="field" autocomplete="name" placeholder="Your name" aria-label="Your name"><input id="gphone" class="field" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone number" aria-label="Phone number"><textarea id="note" rows="2" placeholder="Note for the kitchen (allergies, less sugar…)" aria-label="Order note"></textarea><p id="err" class="err" role="alert"></p>
+<button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
+const p=$("#place"),g=$("#gname"),ph=$("#gphone"),nt=$("#note");g.value=guest.name;ph.value=guest.phone;nt.value=guest.note;
+const upd=()=>{guest.name=g.value.trim();guest.phone=ph.value.trim();guest.note=nt.value};
+[g,ph,nt].forEach(el=>el.oninput=upd);
+p.onclick=async()=>{upd();const d=guest.phone.replace(/\D/g,""),bad=!guest.name?"Enter your name.":d.length<10?"Enter a valid phone number.":"";if(bad){$("#err").textContent=bad;return}
+p.disabled=true;p.textContent="Sending…";
+try{const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({table,name:guest.name,phone:guest.phone,note:guest.note,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong");done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;p.disabled=false;p.textContent="Place order"}};
+$("#close").onclick=()=>$("#dlg").close()}
+const guest={name:"",phone:"",note:""};
+let poll=null;
+function done(j){cart={};guest.note="";
+$("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p>Table ${table}. We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
+$("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
+poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(s.status=="delivered"){const e=$("#st");if(e)e.textContent="Delivered. Enjoy!";clearInterval(poll)}}catch(_){}},5000)}
+$("#open").onclick=()=>{sheet();$("#dlg").showModal();bar()};
+$("#dlg").addEventListener("close",()=>{list()});
+$("#dlg").addEventListener("click",e=>{if(e.target==$("#dlg"))$("#dlg").close()});
+fetch("/api/menu").then(r=>r.json()).then(m=>{MENU=m;tabs();list()}).catch(()=>{$("#list").textContent="Could not load the menu. Please refresh."});
+document.querySelector('.hero').insertAdjacentHTML('beforeend',`<svg class='hcup' viewBox='0 0 100 100' aria-hidden='true'>${S.cup('#6B3E26')}</svg>`);
+</script>
+</body>
+</html>

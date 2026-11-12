@@ -1,0 +1,8 @@
+{
+  "name": "pour-and-pause",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cafe ordering app: guests order by QR, owner sees live orders and marks them delivered",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

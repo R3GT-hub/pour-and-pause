@@ -1,0 +1,94 @@
+[
+ {
+  "c": "Coffee",
+  "i": [
+   [
+    "Filter coffee",
+    "South Indian decoction, frothed milk",
+    120,
+    "Bestseller"
+   ],
+   [
+    "Flat white",
+    "Double ristretto, silky milk",
+    190
+   ],
+   [
+    "Cold brew",
+    "Steeped 18 hours, over ice",
+    210
+   ],
+   [
+    "Cappuccino",
+    "Classic and balanced",
+    170
+   ]
+  ]
+ },
+ {
+  "c": "Chai & more",
+  "i": [
+   [
+    "Masala chai",
+    "Ginger, cardamom, slow-boiled",
+    90
+   ],
+   [
+    "Kesar chai",
+    "Saffron and almond",
+    140
+   ],
+   [
+    "Hot chocolate",
+    "Dark cocoa, no shortcuts",
+    180
+   ]
+  ]
+ },
+ {
+  "c": "Food",
+  "i": [
+   [
+    "Maska bun",
+    "Toasted, white butter, jam",
+    110
+   ],
+   [
+    "Chilli cheese toast",
+    "Sourdough, three cheeses",
+    220,
+    "Bestseller"
+   ],
+   [
+    "Avocado toast",
+    "Lime, chilli flakes, seeds",
+    320
+   ],
+   [
+    "Veg club sandwich",
+    "Grilled, with fries",
+    260
+   ]
+  ]
+ },
+ {
+  "c": "Sweet",
+  "i": [
+   [
+    "Basque cheesecake",
+    "Burnt top, creamy centre",
+    290
+   ],
+   [
+    "Walnut brownie",
+    "Warm, with ice cream",
+    230
+   ],
+   [
+    "Tiramisu jar",
+    "Coffee-soaked, made daily",
+    260
+   ]
+  ]
+ }
+]
