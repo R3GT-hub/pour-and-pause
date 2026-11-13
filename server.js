@@ -1,4 +1,4 @@
-// Pour & Pause: ordering server. No dependencies, needs Node 18 or newer.
+// Bake n Bliss: ordering server. No dependencies, needs Node 18 or newer.
 // Start with:  OWNER_PASSWORD="your-long-password" node server.js
 process.env.TZ = process.env.TZ || "Asia/Kolkata";
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -14,8 +14,33 @@ let orders = [];
 try { orders = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 const save = () => { const t = FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(orders)); fs.renameSync(t, FILE); };
 
-const MENU = JSON.parse(fs.readFileSync(path.join(__dirname, "menu.json"), "utf8"));
-const PRICE = new Map(MENU.flatMap(g => g.i).map(x => [x[0], x[2]])); // prices are decided here, never by the browser
+// The menu. Each item is [name, description, price, tag, picture, soldOut].
+// The first start copies the bundled menu.json onto the data disk; after that the owner edits it from the dashboard.
+const KINDS = ["coffee", "chai", "cocoa", "cold", "bun", "toast", "avocado", "sandwich", "cake", "brownie", "jar"];
+const MENU_FILE = path.join(DATA, "menu.json");
+function cleanMenu(m) {
+  if (!Array.isArray(m) || !m.length || m.length > 12) throw "A menu needs 1 to 12 categories.";
+  const seen = new Set();
+  return m.map(g => {
+    const c = String(g && g.c || "").trim().slice(0, 40);
+    if (!c || !Array.isArray(g.i) || g.i.length > 60) throw "Each category needs a name and at most 60 items.";
+    return { c, i: g.i.map(x => {
+      if (!Array.isArray(x)) throw "Bad item.";
+      const n = String(x[0] || "").trim().slice(0, 60), d = String(x[1] || "").trim().slice(0, 120), t = String(x[3] || "").trim().slice(0, 20);
+      const p = Math.round(+x[2]), k = KINDS.includes(x[4]) ? x[4] : "coffee";
+      if (!n) throw "Every item needs a name.";
+      if (!(p >= 1 && p <= 100000)) throw "The price of " + n + " must be between 1 and 100000.";
+      if (seen.has(n.toLowerCase())) throw n + " appears twice. Item names must be different.";
+      seen.add(n.toLowerCase());
+      return [n, d, p, t, k, x[5] ? 1 : 0];
+    }) };
+  });
+}
+let MENU;
+try { MENU = cleanMenu(JSON.parse(fs.readFileSync(MENU_FILE, "utf8"))); }
+catch { MENU = cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname, "menu.json"), "utf8"))); }
+const itemMap = () => new Map(MENU.flatMap(g => g.i).map(x => [x[0], x])); // prices are decided here, never by the browser
+let ITEM = itemMap();
 
 const sessions = new Map(), hits = new Map();
 setInterval(() => hits.clear(), 3600e3).unref();
@@ -24,8 +49,8 @@ const ipOf = req => String(req.headers["x-forwarded-for"] || req.socket.remoteAd
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); };
 
 const json = (res, code, obj, h = {}) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store", ...h }); res.end(JSON.stringify(obj)); };
-const readBody = req => new Promise((ok, no) => {
-  let b = ""; req.on("data", c => { b += c; if (b.length > 20000) { no(new Error("Too large")); req.destroy(); } });
+const readBody = (req, max = 20000) => new Promise((ok, no) => {
+  let b = ""; req.on("data", c => { b += c; if (b.length > max) { no(new Error("Too large")); req.destroy(); } });
   req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch (e) { no(new Error("Bad request")); } });
 });
 const cookies = req => Object.fromEntries((req.headers.cookie || "").split(";").map(c => c.trim().split("=")).filter(a => a[0]));
@@ -43,8 +68,10 @@ function makeOrder(b) {
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 30) throw "Your order is empty.";
   const items = b.items.map(x => {
     const n = String(x && x.n), q = Math.floor(+(x && x.q));
-    if (!PRICE.has(n) || !(q >= 1 && q <= 20)) throw "An item in your order is not available.";
-    return { n, q, amt: PRICE.get(n) * q };
+    const it = ITEM.get(n);
+    if (!it || !(q >= 1 && q <= 20)) throw "An item in your order is not available.";
+    if (it[5]) throw n + " is sold out right now. Please remove it from your order.";
+    return { n, q, amt: it[2] * q };
   });
   const now = Date.now();
   return {
@@ -56,7 +83,7 @@ function makeOrder(b) {
 const PAGE_HEADERS = {
   "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY",
-  "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'",
 };
 const page = (res, f) => { res.writeHead(200, PAGE_HEADERS); fs.createReadStream(path.join(__dirname, "public", f)).pipe(res); };
 
@@ -88,6 +115,13 @@ http.createServer(async (req, res) => {
     }
     if (m == "POST" && p == "/api/logout") { sessions.delete(cookies(req).sid); return json(res, 200, { ok: true }, { "Set-Cookie": "sid=; HttpOnly; Path=/; Max-Age=0" }); }
 
+    if (m == "PUT" && p == "/api/menu") { // owner edits the menu
+      if (!authed(req)) return json(res, 401, { error: "Not signed in." });
+      let clean; try { clean = cleanMenu((await readBody(req, 300000)).menu); } catch (e) { return json(res, 400, { error: typeof e == "string" ? e : "Bad request" }); }
+      const t = MENU_FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(clean)); fs.renameSync(t, MENU_FILE);
+      MENU = clean; ITEM = itemMap();
+      return json(res, 200, MENU);
+    }
     if (p.startsWith("/api/orders")) { // everything below is owner-only
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
       if (m == "GET" && p == "/api/orders") return json(res, 200, orders);
@@ -104,4 +138,4 @@ http.createServer(async (req, res) => {
     }
     json(res, 404, { error: "Not found" });
   } catch (e) { json(res, 500, { error: "Server error" }); }
-}).listen(PORT, "0.0.0.0", () => console.log("Pour & Pause running on port " + PORT));
+}).listen(PORT, "0.0.0.0", () => console.log("Bake n Bliss running on port " + PORT));

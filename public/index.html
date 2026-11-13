@@ -33,7 +33,7 @@ nav .wrap{display:flex;gap:8px;overflow-x:auto;padding:12px 20px}
 nav button{flex:none;font:500 15px "DM Sans";border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer}
 nav button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.list{padding:8px 0 140px}
+.list{padding:8px 0 24px}
 .sec{font-size:28px;margin:24px 0 12px}
 .brand{display:flex;align-items:center;gap:10px;font:700 18px "Bricolage Grotesque";margin-bottom:28px}
 .logo{width:46px;height:46px;border-radius:50%;flex:none}
@@ -69,6 +69,8 @@ textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:12
 .hcup{border-radius:50%;box-shadow:0 10px 30px rgba(0,0,0,.35);position:absolute;z-index:1;top:34px;right:14px;width:clamp(120px,32vw,200px);pointer-events:none}
 footer{padding:0 0 120px;color:var(--muted);font-size:14px}
 .brand small{display:block;font:500 11px "DM Sans";letter-spacing:.14em;text-transform:uppercase;color:#CDBFA6;margin-top:2px}
+.item.out{opacity:.6}.soldout{font-weight:700;color:var(--muted);border:1.5px dashed var(--muted);border-radius:999px;padding:6px 14px}
+.mapbox{margin-top:8px}.mapbox iframe{width:100%;height:260px;border:0;border-radius:18px;background:var(--line)}
 </style>
 </head>
 <body>
@@ -82,6 +84,9 @@ footer{padding:0 0 120px;color:var(--muted);font-size:14px}
 </div></header>
 <nav><div class="wrap" id="tabs" role="group" aria-label="Menu categories"></div></nav>
 <main class="wrap"><div class="list" id="list"></div>
+<section class="mapbox" aria-labelledby="fh"><h2 class="sec" id="fh">Find us</h2><p style="margin:0 0 8px">Sonava Dungri, Aravali Vihar, Alwar</p>
+<iframe title="Map showing the cafe location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Sonava%20Dungri%2C%20Aravali%20Vihar%2C%20Alwar%2C%20Rajasthan&output=embed"></iframe>
+<a class="cta" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Sonava%20Dungri%2C%20Aravali%20Vihar%2C%20Alwar%2C%20Rajasthan">Get directions</a></section>
 <footer><div class="info"><div><b>Hours</b><br>Daily, 8 am to 11 pm</div><div><b>Find us</b><br>Sonava Dungri, Aravali Vihar, Alwar</div><div><b>Need help?</b><br><a href="https://wa.me/918949284531" target="_blank" rel="noopener">Chat on WhatsApp</a></div></div><p>Prices include taxes. Tell us about allergies in the order note.</p></footer></main>
 <div class="bar" id="bar" hidden><button id="open"><span id="count"></span><span id="sum"></span></button></div>
 <dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
@@ -98,25 +103,27 @@ brown:c=>`<ellipse cx='50' cy='80' rx='38' ry='6' fill='#3B2A20' opacity='.18'/>
 jar:c=>`<rect x='28' y='28' width='44' height='52' rx='8' fill='#fff' opacity='.6'/><rect x='28' y='44' width='44' height='12' fill='${c}'/><rect x='28' y='56' width='44' height='10' fill='#fff'/><rect x='28' y='66' width='44' height='14' rx='6' fill='${c}'/><rect x='26' y='20' width='48' height='10' rx='3' fill='#D9342B'/>`
 };
 const ART={"Filter coffee":["cup","#6B3E26","#E8C77B"],"Flat white":["cup","#B98B63","#E8C77B"],"Cold brew":["glass","#4A2A1A","#E8C77B"],"Cappuccino":["cup","#9A6B48","#E8C77B"],"Masala chai":["cup","#C68B4E","#D8E0C4"],"Kesar chai":["cup","#F2A93B","#D8E0C4"],"Hot chocolate":["cup","#5A3320","#D8E0C4"],"Maska bun":["bun","#E9A85C","#F2C4AE"],"Chilli cheese toast":["toast","#FFC83D","#F2C4AE"],"Avocado toast":["toast","#8FBF4A","#F2C4AE"],"Veg club sandwich":["sand","#D9342B","#F2C4AE"],"Basque cheesecake":["cake","#9A5A2B","#D7B49A"],"Walnut brownie":["brown","#4A2A1A","#D7B49A"],"Tiramisu jar":["jar","#C9A27A","#D7B49A"]};
-const pic=n=>{const[k,c,bg]=ART[n]||ART["Filter coffee"];return`<div class='pic' style='background:${bg}'><svg viewBox='0 0 100 100' width='72' height='72' aria-hidden='true'>${S[k](c)}</svg></div>`};
+const KIND={coffee:["cup","#6B3E26","#E8C77B"],chai:["cup","#C68B4E","#D8E0C4"],cocoa:["cup","#5A3320","#D8E0C4"],cold:["glass","#4A2A1A","#E8C77B"],bun:["bun","#E9A85C","#F2C4AE"],toast:["toast","#FFC83D","#F2C4AE"],avocado:["toast","#8FBF4A","#F2C4AE"],sandwich:["sand","#D9342B","#F2C4AE"],cake:["cake","#9A5A2B","#D7B49A"],brownie:["brown","#4A2A1A","#D7B49A"],jar:["jar","#C9A27A","#D7B49A"]};
+const pic=(n,kk)=>{const[k,c,bg]=KIND[kk]||ART[n]||ART["Filter coffee"];return`<div class='pic' style='background:${bg}'><svg viewBox='0 0 100 100' width='72' height='72' aria-hidden='true'>${S[k](c)}</svg></div>`};
 const $=s=>document.querySelector(s),money=n=>"₹"+n;
 let cat=-1,cart={},table=1;
 const m=location.hash.match(/^#table-(\d+)$/);if(m)table=Math.min(30,Math.max(1,+m[1]));
 $("#table").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}" ${i+1==table?"selected":""}>${i+1}</option>`).join("");
 $("#table").onchange=e=>{table=+e.target.value;try{history.replaceState(null,"","#table-"+table)}catch(_){}};
 const find=n=>MENU.flatMap(g=>g.i).find(x=>x[0]==n);
-function tabs(){$("#tabs").innerHTML=[{c:"All"},...MENU].map((g,i)=>`<button aria-pressed="${i-1==cat}" data-i="${i-1}">${g.c}</button>`).join("");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function tabs(){$("#tabs").innerHTML=[{c:"All"},...MENU].map((g,i)=>`<button aria-pressed="${i-1==cat}" data-i="${i-1}">${esc(g.c)}</button>`).join("");
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{cat=+b.dataset.i;tabs();list()})}
-function ctl(n){const q=cart[n]||0;return q?`<button data-a="-" data-n="${n}" aria-label="Remove one ${n}">−</button><b>${q}</b><button data-a="+" data-n="${n}" aria-label="Add one ${n}">+</button>`:`<button class="add" data-a="+" data-n="${n}">Add</button>`}
-const card=([n,d,p,t])=>`<div class="item">${pic(n)}<div><h3>${n}${t?`<span class="tag">${t}</span>`:""}</h3><p>${d}</p></div><div class="price">${money(p)}</div><div class="qty">${ctl(n)}</div></div>`;
-function list(){$("#list").innerHTML=(cat<0?MENU:[MENU[cat]]).map(g=>(cat<0?`<h2 class="sec">${g.c}</h2>`:"")+g.i.map(card).join("")).join("");bar()}
+function ctl(n){const q=cart[n]||0,e=esc(n);return q?`<button data-a="-" data-n="${e}" aria-label="Remove one ${e}">−</button><b>${q}</b><button data-a="+" data-n="${e}" aria-label="Add one ${e}">+</button>`:`<button class="add" data-a="+" data-n="${e}">Add</button>`}
+const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div><h3>${esc(n)}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${money(p)}</div><div class="qty">${out?'<span class="soldout">Sold out</span>':ctl(n)}</div></div>`;
+function list(){$("#list").innerHTML=(cat<0?MENU:[MENU[cat]]).map(g=>(cat<0?`<h2 class="sec">${esc(g.c)}</h2>`:"")+g.i.map(card).join("")).join("");bar()}
 function change(n,d){cart[n]=Math.max(0,(cart[n]||0)+d);if(!cart[n])delete cart[n];list();if($("#dlg").open)sheet()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)change(b.dataset.n,b.dataset.a=="+"?1:-1)});
 const tot=()=>Object.entries(cart).reduce((s,[n,q])=>s+find(n)[2]*q,0),cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 function bar(){const c=cnt();$("#bar").hidden=!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
 function sheet(){const ents=Object.entries(cart);
 if(!ents.length){$("#dlg").close();return}
-$("#sheet").innerHTML=`<h2>Your order</h2><p style="margin:0 0 8px;color:var(--muted)">Table ${table}</p>${ents.map(([n,q])=>`<div class="row"><span>${n}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
+$("#sheet").innerHTML=`<h2>Your order</h2><p style="margin:0 0 8px;color:var(--muted)">Table ${table}</p>${ents.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
 <div class="row total"><span>Total</span><span>${money(tot())}</span></div>
 <input id="gname" class="field" autocomplete="name" placeholder="Your name" aria-label="Your name"><input id="gphone" class="field" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone number" aria-label="Phone number"><textarea id="note" rows="2" placeholder="Note for the kitchen (allergies, less sugar…)" aria-label="Order note"></textarea><p id="err" class="err" role="alert"></p>
 <button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
@@ -136,7 +143,9 @@ poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/s
 $("#open").onclick=()=>{sheet();$("#dlg").showModal();bar()};
 $("#dlg").addEventListener("close",()=>{list()});
 $("#dlg").addEventListener("click",e=>{if(e.target==$("#dlg"))$("#dlg").close()});
-fetch("/api/menu").then(r=>r.json()).then(m=>{MENU=m;tabs();list()}).catch(()=>{$("#list").textContent="Could not load the menu. Please refresh."});
+function loadMenu(){return fetch("/api/menu").then(r=>r.json()).then(m=>{MENU=m;if(cat>=MENU.length)cat=-1;for(const n in cart){const it=find(n);if(!it||it[5])delete cart[n]}tabs();list();if($("#dlg").open)sheet()})}
+loadMenu().catch(()=>{$("#list").textContent="Could not load the menu. Please refresh."});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#dlg").open)loadMenu().catch(()=>{})});
 document.querySelector('.hero').insertAdjacentHTML('beforeend',`<img class='hcup' src='/logo.png' alt='Bake n Bliss logo'>`);
 </script>
 </body>

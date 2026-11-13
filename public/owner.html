@@ -49,6 +49,13 @@ th{position:sticky;top:0;background:var(--card);z-index:1}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .etot{margin:4px 0 12px;font-size:17px}.etot b{font:800 24px "Bricolage Grotesque";color:var(--blue)}
 .bars.dense{gap:3px}.bars.dense .bar{font-size:10px}
+.cat{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.mrow{display:flex;gap:8px;margin-bottom:10px}.mrow .cn{font-weight:700;font-size:17px}.mrow button{white-space:nowrap}
+.mi{display:grid;grid-template-columns:minmax(120px,1.4fr) minmax(140px,2fr) 84px minmax(100px,1fr) 130px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.so{display:flex;align-items:center;gap:6px;white-space:nowrap}.so input{width:auto}
+.mbar{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+summary{cursor:pointer}summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (max-width:760px){.mi{grid-template-columns:1fr 1fr}.mi input:nth-child(1),.mi input:nth-child(2){grid-column:1 / -1}}
 </style>
 </head>
 <body>
@@ -57,6 +64,10 @@ th{position:sticky;top:0;background:var(--card);z-index:1}
 <div class="top"><h1><img src="/logo.png" alt="">Bake n Bliss</h1><div><button class="alt" id="snd">Turn sound on</button><button class="alt" id="out">Sign out</button></div></div>
 <main>
   <section><h2>Live orders <span id="lc"></span></h2><div class="live" id="live"></div></section>
+  <section><details id="md"><summary><h2 style="display:inline">Menu</h2> <span style="color:var(--muted)">add, change prices, mark sold out</span></summary>
+  <div class="vs tall" id="menuEd" style="margin-top:12px"></div>
+  <div class="mbar"><button id="msave" disabled>Save menu</button><button class="alt" id="mundo">Discard changes</button><span id="mstate" role="status"></span></div>
+</details></section>
   <div class="kpis" id="kpis" style="margin-top:16px"></div>
   <div class="grid">
     <section><div class="eh"><h2>Earnings</h2><div class="seg" id="seg"><button data-p="today" aria-pressed="false">Today</button><button data-p="week" aria-pressed="true">7 days</button><button data-p="month" aria-pressed="false">Month</button></div></div><p class="etot" id="etot"></p><div class="bars" id="bars"></div></section>
@@ -78,7 +89,7 @@ const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?"just now":m<6
 function gate(){clearInterval(timer);$("#app").hidden=true;$("#login").hidden=false}
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#pw").value})});
 if(r.ok){$("#pw").value="";start()}else $("#lerr").textContent=(await r.json()).error||"Could not sign in."};
-$("#out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});seen=null;gate()};
+$("#out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});seen=null;draft=null;gate()};
 function beep(){if(!sound)return;try{[880,1175].forEach((f,i)=>{const t=ctx.currentTime+i*.2,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.3)})}catch(_){}}
 $("#snd").onclick=()=>{sound=!sound;if(sound){ctx=ctx||new AudioContext();beep()}$("#snd").textContent=sound?"Sound on":"Turn sound on"};
 function start(){$("#login").hidden=true;$("#app").hidden=false;load();clearInterval(timer);timer=setInterval(load,4000)}
@@ -108,6 +119,29 @@ $("#bars").className="bars "+(per=="week"?"":"dense");
 $("#bars").innerHTML=B.map(b=>`<div class="bar" title="${esc(b.t)}: ${money(b.v)}">${b.show&&b.v?money(b.v):""}<i style="height:${b.v/mx*100}%"></i>${esc(b.l)}</div>`).join("");
 document.querySelectorAll("#seg button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.p==per))}
 document.querySelector("#seg").onclick=e=>{const b=e.target.closest("button");if(b){per=b.dataset.p;earn()}};
+const KINDS=[["coffee","Coffee cup"],["chai","Chai cup"],["cocoa","Hot chocolate"],["cold","Iced glass"],["bun","Bun"],["toast","Toast"],["avocado","Avocado toast"],["sandwich","Sandwich"],["cake","Cake slice"],["brownie","Brownie"],["jar","Dessert jar"]];
+let draft=null,dirty=false,armM=null;
+const fromMenu=m=>m.map(g=>({c:g.c,i:g.i.map(x=>({n:x[0],d:x[1],p:x[2],t:x[3]||"",k:x[4]||"coffee",x:!!x[5]}))}));
+async function loadMenu(){draft=fromMenu(await(await fetch("/api/menu")).json());dirty=false;mstate("");drawMenu()}
+function mstate(t,bad){const e=$("#mstate");e.textContent=t;e.className=bad?"err":"";$("#msave").disabled=!dirty}
+function drawMenu(){const f=(gi,ii,k)=>`data-g="${gi}" data-i="${ii}" data-f="${k}"`;
+$("#menuEd").innerHTML=draft.map((g,gi)=>`<div class="cat"><div class="mrow"><input class="cn" data-g="${gi}" data-f="c" value="${esc(g.c)}" aria-label="Category name" maxlength="40"><button class="alt" data-act="delcat" data-g="${gi}">${armM=="c"+gi?"Sure?":"Delete category"}</button></div>`+g.i.map((x,ii)=>`<div class="mi"><input ${f(gi,ii,"n")} value="${esc(x.n)}" placeholder="Item name" aria-label="Item name" maxlength="60"><input ${f(gi,ii,"d")} value="${esc(x.d)}" placeholder="Short description" aria-label="Description" maxlength="120"><input type="number" min="1" step="1" ${f(gi,ii,"p")} value="${esc(x.p)}" aria-label="Price in rupees"><input ${f(gi,ii,"t")} value="${esc(x.t)}" placeholder="Tag, e.g. Bestseller" aria-label="Tag" maxlength="20"><select ${f(gi,ii,"k")} aria-label="Picture">${KINDS.map(([k,l])=>`<option value="${k}"${x.k==k?" selected":""}>${l}</option>`).join("")}</select><label class="so"><input type="checkbox" ${f(gi,ii,"x")}${x.x?" checked":""}> Sold out</label><button class="alt" data-act="delitem" data-g="${gi}" data-i="${ii}">${armM==gi+"-"+ii?"Sure?":"Remove"}</button></div>`).join("")+`<button class="alt" data-act="additem" data-g="${gi}">+ Add item</button></div>`).join("")+`<button class="alt" data-act="addcat">+ Add category</button>`}
+$("#menuEd").addEventListener("input",e=>{const t=e.target,f=t.dataset.f;if(!f||!draft)return;const g=draft[+t.dataset.g];
+if(f=="c")g.c=t.value;else{const x=g.i[+t.dataset.i];x[f]=f=="x"?t.checked:f=="p"?t.value:t.value}
+dirty=true;mstate("Unsaved changes")});
+$("#menuEd").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||!draft)return;const a=b.dataset.act,gi=+b.dataset.g,ii=+b.dataset.i;
+if(a=="addcat")draft.push({c:"New category",i:[]});
+else if(a=="additem")draft[gi].i.push({n:"",d:"",p:100,t:"",k:"coffee",x:false});
+else if(a=="delitem"){const k=gi+"-"+ii;if(armM!=k){armM=k;drawMenu();return}armM=null;draft[gi].i.splice(ii,1)}
+else if(a=="delcat"){const k="c"+gi;if(armM!=k){armM=k;drawMenu();return}armM=null;draft.splice(gi,1)}
+dirty=true;mstate("Unsaved changes");drawMenu()});
+$("#msave").onclick=async()=>{const menu=draft.map(g=>({c:g.c.trim(),i:g.i.map(x=>[x.n.trim(),x.d.trim(),Math.round(+x.p),x.t.trim(),x.k,x.x?1:0])}));
+$("#msave").disabled=true;try{const r=await api("/api/menu",{method:"PUT",body:JSON.stringify({menu})}),j=await r.json();
+if(!r.ok){mstate(j.error||"Could not save.",true);$("#msave").disabled=false;return}
+draft=fromMenu(j);dirty=false;drawMenu();mstate("Saved. Guests see the new menu right away.")}catch(_){$("#msave").disabled=false}};
+$("#mundo").onclick=()=>{if(draft)loadMenu()};
+$("#md").addEventListener("toggle",()=>{if($("#md").open&&!draft)loadMenu()});
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 function inR(o){const d=+$("#range").value;if(!d)return true;const f=new Date();f.setHours(0,0,0,0);f.setDate(f.getDate()-(d-1));return o.ts>=f.getTime()}
 async function setS(id,s){const o=orders.find(x=>x.id==id);if(!o)return;o.status=s;fresh.delete(id);render();try{await api("/api/orders/"+id,{method:"PATCH",body:JSON.stringify({status:s})})}catch(_){load()}}
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;

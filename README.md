@@ -1,4 +1,4 @@
-# Pour & Pause: cafe ordering app
+# Bake n Bliss: cafe ordering app
 
 Guests scan a table QR code and order. The order appears live on your owner page.
 You tap **Mark delivered** so nothing is served twice. No database to install, no dependencies.
@@ -27,9 +27,11 @@ Open `https://YOUR-ADDRESS/owner` on a tablet or phone, sign in, and tap "Turn s
 New orders ring and appear at the top. Totals, top items, customers and a CSV download are further down.
 
 ## Change the menu or prices
-Edit `menu.json` and restart. Prices always come from this file on the server, never from the guest's browser.
-Each category is `{"c": "Name", "i": [[name, description, price, optional tag], ...]}`.
-Pictures are matched by item name in the `ART` list inside `public/index.html`. A new item without an entry shows a coffee cup.
+Use the **Menu** section on the owner page: add or remove items and categories, change prices, pick a picture,
+and mark things **Sold out**. Tap **Save menu** and guests see it straight away.
+The live menu is stored on the data disk (`DATA_DIR/menu.json`). The `menu.json` in this folder is only the starting
+menu, copied the first time the app starts, so editing that file later does not change a menu that is already live.
+Prices are always taken from the server's menu, never from the guest's browser.
 
 ## Back up
 All orders live in one file: `DATA_DIR/orders.json`. Copy it now and then.
