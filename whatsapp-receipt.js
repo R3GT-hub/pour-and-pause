@@ -1,0 +1,17 @@
+// WhatsApp click-to-chat only: the owner must tap Send in their own WhatsApp account.
+function whatsappNumber(phone) {
+  let number = String(phone || '').replace(/\D/g, '');
+  if (number.startsWith('00')) number = number.slice(2);
+  if (number.length === 11 && number.startsWith('0')) number = number.slice(1);
+  if (number.length === 10) number = '91' + number; // Local café numbers default to India.
+  return /^[1-9]\d{10,14}$/.test(number) ? number : null;
+}
+function whatsappReceipt(order) {
+  const phone = whatsappNumber(order.phone);
+  if (order.status !== 'delivered' || !phone) return null;
+  const money = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:2});
+  const date = new Date(order.ts).toLocaleString('en-IN', {timeZone:'Asia/Kolkata', dateStyle:'medium', timeStyle:'short'});
+  const text = ['*Bake n Bliss*', 'Moments u carry', '', '*Order receipt #' + order.no + '*', 'Ref: ' + order.id.toUpperCase(), date + ' IST', '', 'Hi ' + order.name + ', thank you for your order!', '', ...order.items.map(i => i.q + ' × ' + i.n + ' — ' + money(i.amt)), '', '*Total: ' + money(order.total) + '*', 'Status: Delivered', '', 'This is your order receipt. Payment is handled at the café.', '', 'You made our day a little sweeter. We hope BnB made yours too! 🧡', '', 'With love,', 'Team Bake n Bliss', 'Moments u carry'].join('\n');
+  return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
+}
+module.exports = {whatsappNumber, whatsappReceipt};

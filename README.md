@@ -65,3 +65,30 @@ Each save backs up the previous saved menu to DATA_DIR/menu.json.backup.
 Use the section dropdown to place a category in Bakery or Beverages. Category catchy lines
 and item subcategories can be edited. Blank prices mean unavailable; enter a confirmed selling
 price and untick Sold out to enable an item. Review the sample drink prices before opening orders.
+
+## Customer menu QR button
+Show QR code in the header opens the menu QR on Home, Bakery and Beverages.
+The QR opens https://bake-n-bliss.up.railway.app/ and can also be downloaded.
+The image is included locally at public/menu-qr.png; no external QR service is used.
+Deploy server.js, public/index.html and public/menu-qr.png for this feature.
+There is no menu import needed for this update.
+
+
+## Current checkout
+
+Customers order with their name and phone number. Mark delivered updates the order status and opens a WhatsApp receipt draft for the owner to send. Email receipt collection, sending, configuration and retry controls have been removed. No Gmail authorization is required. Existing saved orders are preserved. You may delete the GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN variables from Railway if you added them.
+
+Paytm remains inactive. Its earlier implementation is preserved in deferred-paytm.patch for a future merge.
+
+
+## WhatsApp receipts from the owner
+
+After **Mark delivered** is saved successfully, the owner dashboard opens a WhatsApp chat addressed to that order’s customer with a text receipt ready. The owner must tap **Send**. Use the owner’s WhatsApp/WhatsApp Business account on that phone or the owner’s signed-in WhatsApp Web/Desktop session. The website cannot choose or switch the sending WhatsApp account. There is no API, Gmail setup, automatic send or delivery tracking.
+
+Receipts include the order reference, date, item quantities, saved final prices and total. They confirm delivery, without claiming payment has been collected. Local 10-digit phone numbers default to India (+91); international numbers should include their country code. The customer’s number must have WhatsApp.
+
+If the browser blocks the new tab or WhatsApp does not open, use **Open WhatsApp receipt** in the dashboard notice. Delivered orders also have a **WhatsApp receipt** link to reopen their draft later. Opening a draft does not mean the receipt was sent. Undo does not open WhatsApp. Repeated delivery requests retain the delivery timestamp and do not automatically reopen the draft.
+
+The email receipt feature remains removed and Paytm remains inactive. No new Railway variables or dependencies are needed. Run `npm test` for receipt formatting and phone normalization checks.
+
+Reference: [WhatsApp click to chat](https://faq.whatsapp.com/5913398998672934/).

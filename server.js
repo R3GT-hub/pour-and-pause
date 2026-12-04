@@ -1,8 +1,11 @@
 // Bake n Bliss: ordering server. No dependencies, needs Node 18 or newer.
+// Paytm remains inactive; the earlier integration is preserved in deferred-paytm.patch.
 // Start with:  OWNER_PASSWORD="your-long-password" node server.js
 process.env.TZ = process.env.TZ || "Asia/Kolkata";
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 
+const { whatsappReceipt } = require("./whatsapp-receipt");
+const ownerOrder = o => ({...o, whatsappReceiptUrl:whatsappReceipt(o)});
 const PORT = process.env.PORT || 3000;
 const PASS = process.env.OWNER_PASSWORD;
 const DATA = process.env.DATA_DIR || path.join(__dirname, "data");
@@ -161,15 +164,16 @@ http.createServer(async (req, res) => {
     }
     if (p.startsWith("/api/orders")) { // everything below is owner-only
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
-      if (m == "GET" && p == "/api/orders") return json(res, 200, orders);
+      if (m == "GET" && p == "/api/orders") return json(res, 200, orders.map(ownerOrder));
       r = p.match(/^\/api\/orders\/([0-9a-f]{12})$/);
       const o = r && orders.find(x => x.id == r[1]);
       if (!o) return json(res, 404, { error: "Not found" });
       if (m == "PATCH") {
         const s = (await readBody(req)).status;
         if (s != "new" && s != "delivered") return json(res, 400, { error: "Bad status" });
-        o.status = s; o.deliveredAt = s == "delivered" ? Date.now() : undefined; save();
-        return json(res, 200, o);
+        const changed = o.status !== s;
+        o.status = s; if (changed) o.deliveredAt = s == "delivered" ? Date.now() : undefined; save();
+        return json(res, 200, {...ownerOrder(o), deliveryChanged:changed});
       }
       if (m == "DELETE") { orders = orders.filter(x => x !== o); save(); return json(res, 200, { ok: true }); }
     }

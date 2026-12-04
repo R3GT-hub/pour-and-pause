@@ -66,6 +66,8 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
 <div id="app" hidden>
 <div class="top"><h1><img src="/logo.png" alt="">Bake n Bliss</h1><div><button id="ordering" disabled>Checking orders…</button><button class="alt" id="snd">Turn sound on</button><button class="alt" id="out">Sign out</button></div></div>
 <main>
+  <p id="receiptNotice" role="status" hidden style="padding:14px;border:1px solid #d8c4ac;border-radius:12px"></p>
+  <p style="color:var(--muted);font-size:13px">Mark delivered opens a WhatsApp receipt. Tap Send using the café owner’s logged-in WhatsApp account.</p>
   <p id="orderingNote" class="ordering-note" role="status" hidden></p>
   <section><h2>Live orders <span id="lc"></span></h2><div class="live" id="live"></div></section>
   <section><details id="md"><summary><h2 style="display:inline">Menu</h2> <span style="color:var(--muted)">add, change prices, mark sold out</span></summary>
@@ -90,7 +92,7 @@ let orders=[],seen=null,fresh=new Set(),arm=null,sound=false,ctx=null,timer=null
 const api=async(u,o={})=>{const r=await fetch(u,{...o,headers:{"Content-Type":"application/json"}});if(r.status==401){gate();throw new Error("auth")}return r};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":Math.floor(m/60)+" h ago"};
-function gate(){clearInterval(timer);$("#app").hidden=true;$("#login").hidden=false}
+function gate(){$("#receiptNotice").hidden=true;clearInterval(timer);$("#app").hidden=true;$("#login").hidden=false}
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#pw").value})});
 if(r.ok){$("#pw").value="";start()}else $("#lerr").textContent=(await r.json()).error||"Could not sign in."};
 $("#out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});seen=null;draft=null;gate()};
@@ -127,7 +129,7 @@ const ids=new Set(orders.filter(o=>o.status=="new").map(o=>o.id));
 if(seen){const add=[...ids].filter(i=>!seen.has(i));if(add.length){add.forEach(i=>fresh.add(i));beep()}}seen=ids;render()}
 function render(){const live=orders.filter(o=>o.status=="new").sort((a,b)=>a.ts-b.ts);
 document.title=(live.length?"("+live.length+") ":"")+"Bake n Bliss – Owner";$("#lc").textContent=live.length?"("+live.length+" waiting)":"";
-$("#live").innerHTML=live.map(o=>`<article class="oc ${fresh.has(o.id)?"fresh":""}"><div class="oh"><span style="color:var(--ink)">#${o.no}</span><span>${ago(o.ts)}</span></div><div>${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><ul>${o.items.map(x=>`<li>${x.q} × ${esc(x.n)}</li>`).join("")}</ul>${o.note?`<div class="note">Note: ${esc(o.note)}</div>`:""}<div class="of"><b>${money(o.total)}</b><button data-d="${o.id}">Mark delivered</button></div></article>`).join("")||'<p class="empty">No orders waiting. New orders appear here by themselves.</p>';
+$("#live").innerHTML=live.map(o=>`<article class="oc ${fresh.has(o.id)?"fresh":""}"><div class="oh"><span style="color:var(--ink)">#${o.no}</span><span>${ago(o.ts)}</span></div><div>${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><ul>${o.items.map(x=>`<li>${x.q} × ${esc(x.n)}</li>`).join("")}</ul>${o.note?`<div class="note">Note: ${esc(o.note)}</div>`:""}<div class="of"><b>${money(o.total)}</b><button data-d="${o.id}" ${busyOrders.has(o.id)?"disabled":""}>${busyOrders.has(o.id)?"Saving…":"Mark delivered"}</button></div></article>`).join("")||'<p class="empty">No orders waiting. New orders appear here by themselves.</p>';
 const sum=a=>a.reduce((s,o)=>s+o.total,0),td=orders.filter(o=>dk(o.ts)==dk(Date.now())),cu=new Map();
 orders.forEach(o=>{const k=o.phone.replace(/\D/g,"").slice(-10);const c=cu.get(k)||{name:o.name,phone:o.phone,n:0,s:0,last:0};c.n++;c.s+=o.total;c.last=Math.max(c.last,o.ts);cu.set(k,c)});
 $("#kpis").innerHTML=[["Total orders",orders.length],["Total earnings",money(sum(orders))],["Average order",money(orders.length?sum(orders)/orders.length:0)],["Today’s orders",td.length],["Today’s earnings",money(sum(td))],["Awaiting delivery",live.length],["Customers",cu.size],["Repeat customers",[...cu.values()].filter(c=>c.n>1).length]].map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
@@ -136,7 +138,7 @@ const it=new Map();orders.forEach(o=>o.items.forEach(x=>{const c=it.get(x.n)||{q
 $("#top").innerHTML="<tr><th>Item</th><th class='r'>Sold</th><th class='r'>Revenue</th></tr>"+([...it].sort((a,b)=>b[1].q-a[1].q).map(([n,c])=>`<tr><td>${esc(n)}</td><td class="r">${c.q}</td><td class="r">${money(c.a)}</td></tr>`).join("")||"<tr><td colspan=3>No orders yet</td></tr>");
 $("#cust").innerHTML="<tr><th>Name</th><th>Phone</th><th class='r'>Orders</th><th class='r'>Spent</th><th>Last order</th></tr>"+([...cu.values()].sort((a,b)=>b.s-a.s).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td class="r">${c.n}</td><td class="r">${money(c.s)}</td><td>${new Date(c.last).toLocaleDateString("en-IN")}</td></tr>`).join("")||"<tr><td colspan=5>No customers yet</td></tr>");
 const q=$("#q").value.toLowerCase(),vis=orders.filter(o=>inR(o)&&(!q||(o.name+o.phone+o.items.map(x=>x.n).join(" ")).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
-$("#orders").innerHTML="<tr><th>When</th><th>Order</th><th>Customer</th><th>Items</th><th class='r'>Total</th><th>Status</th><th></th></tr>"+(vis.map(o=>`<tr><td>${new Date(o.ts).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</td><td>#${o.no}</td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${o.items.map(x=>esc(x.q+" × "+x.n)).join("<br>")}${o.note?`<br><small>Note: ${esc(o.note)}</small>`:""}</td><td class="r">${money(o.total)}</td><td><span class="pill ${o.status=="new"?"p-new":"p-done"}">${o.status=="new"?"Waiting":"Delivered"}</span></td><td>${o.status=="delivered"?`<button class="alt" data-u="${o.id}">Undo</button> `:""}<button class="alt" data-x="${o.id}">${arm==o.id?"Sure?":"Delete"}</button></td></tr>`).join("")||"<tr><td colspan=7>No orders found</td></tr>")}
+$("#orders").innerHTML="<tr><th>When</th><th>Order</th><th>Customer</th><th>Items</th><th class='r'>Total</th><th>Status</th><th></th></tr>"+(vis.map(o=>`<tr><td>${new Date(o.ts).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</td><td>#${o.no}</td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${o.items.map(x=>esc(x.q+" × "+x.n)).join("<br>")}${o.note?`<br><small>Note: ${esc(o.note)}</small>`:""}</td><td class="r">${money(o.total)}</td><td><span class="pill ${o.status=="new"?"p-new":"p-done"}">${o.status=="new"?"Waiting":"Delivered"}</span></td><td>${o.status=="delivered"?`<button class="alt" data-u="${o.id}">Undo</button> ${o.whatsappReceiptUrl?`<a class="receipt-link" href="${esc(o.whatsappReceiptUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp receipt</a> `:"<small>Check customer phone number</small> "}`:""}<button class="alt" data-x="${o.id}">${arm==o.id?"Sure?":"Delete"}</button></td></tr>`).join("")||"<tr><td colspan=7>No orders found</td></tr>")}
 let per="week";
 function earn(){const now=new Date(),H=[...Array(16)].map((_,i)=>i+8);let B;
 if(per=="today")B=H.map(h=>({l:(h%12||12)+"",t:h==8?"8 am":h==12?"12 pm":h+" h",v:orders.filter(o=>dk(o.ts)==dk(now)&&Math.min(23,Math.max(8,new Date(o.ts).getHours()))==h).reduce((a,o)=>a+o.total,0)}));
@@ -176,7 +178,18 @@ $("#mundo").onclick=()=>{if(draft)loadMenu()};
 $("#md").addEventListener("toggle",()=>{if($("#md").open&&!draft)loadMenu()});
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 function inR(o){const d=+$("#range").value;if(!d)return true;const f=new Date();f.setHours(0,0,0,0);f.setDate(f.getDate()-(d-1));return o.ts>=f.getTime()}
-async function setS(id,s){const o=orders.find(x=>x.id==id);if(!o)return;o.status=s;fresh.delete(id);render();try{await api("/api/orders/"+id,{method:"PATCH",body:JSON.stringify({status:s})})}catch(_){load()}}
+const busyOrders=new Set();
+function receiptNotice(o,opened){const n=$("#receiptNotice");n.hidden=false;n.replaceChildren();const label=document.createElement("span");label.textContent=o.whatsappReceiptUrl?(opened?"Order delivered. WhatsApp receipt opened—tap Send from the owner’s WhatsApp account. ":"Order delivered. Open the receipt in WhatsApp and tap Send. "):"Order delivered. Check the customer’s phone number before sending a receipt.";n.append(label);if(o.whatsappReceiptUrl){const a=document.createElement("a");a.href=o.whatsappReceiptUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open WhatsApp receipt";n.append(a)}}
+async function setS(id,s){
+ if(busyOrders.has(id))return;const current=orders.find(o=>o.id===id);if(!current)return;
+ // Reserve the tab during the click so browsers can allow it; navigate only after server confirmation.
+ const needsReceipt=s==="delivered"&&current.status!=="delivered";let tab=null;
+ if(needsReceipt){try{tab=window.open("about:blank","_blank");if(tab){tab.opener=null;tab.document.body.textContent="Saving delivery before opening WhatsApp…"}}catch(_){if(tab)tab.close();tab=null}}
+ busyOrders.add(id);render();
+ try{const r=await api("/api/orders/"+id,{method:"PATCH",body:JSON.stringify({status:s})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not update the order.");orders=orders.map(o=>o.id===id?j:o);fresh.delete(id);render();
+ if(needsReceipt){let opened=false;if(j.deliveryChanged&&j.whatsappReceiptUrl&&tab&&!tab.closed){try{tab.location.replace(j.whatsappReceiptUrl);opened=true}catch(_){tab.close()}}else if(tab)tab.close();receiptNotice(j,opened)}
+ }catch(e){if(tab&&!tab.closed)tab.close();if(e.message!=="auth")alert(e.message==="Failed to fetch"?"Connection lost. Checking the order status…":e.message);await load()}finally{busyOrders.delete(id);render()}
+}
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
 if(b.dataset.d)setS(b.dataset.d,"delivered");else if(b.dataset.u)setS(b.dataset.u,"new");
 else if(b.dataset.x){const id=b.dataset.x;if(arm!=id){arm=id;render();return}arm=null;orders=orders.filter(o=>o.id!=id);render();try{await api("/api/orders/"+id,{method:"DELETE"})}catch(_){load()}}});
