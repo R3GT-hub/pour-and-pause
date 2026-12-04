@@ -58,6 +58,7 @@ summary{cursor:pointer}summary:focus-visible{outline:3px solid var(--sun);outlin
 @media (max-width:760px){.mi{grid-template-columns:1fr 1fr}.mi input:nth-child(1),.mi input:nth-child(2){grid-column:1 / -1}}
 .top div{flex-wrap:wrap}#ordering{background:#b32d22}#ordering.resume{background:#167242}
 button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12px;border:2px solid #b32d22;border-radius:10px}
+.mrow{flex-wrap:wrap}.mrow>*{flex:1;min-width:130px}.mi{grid-template-columns:repeat(4,minmax(0,1fr))}.mi input{min-width:0}@media(max-width:760px){.mi{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -69,7 +70,7 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
   <section><h2>Live orders <span id="lc"></span></h2><div class="live" id="live"></div></section>
   <section><details id="md"><summary><h2 style="display:inline">Menu</h2> <span style="color:var(--muted)">add, change prices, mark sold out</span></summary>
   <div class="vs tall" id="menuEd" style="margin-top:12px"></div>
-  <div class="mbar"><button id="msave" disabled>Save menu</button><button class="alt" id="mundo">Discard changes</button><span id="mstate" role="status"></span></div>
+  <div class="mbar"><button id="msave" disabled>Save menu</button><button class="alt" id="mundo">Discard changes</button><button class="alt" id="mtemplate">Load updated menu</button><span id="mstate" role="status"></span></div>
 </details></section>
   <div class="kpis" id="kpis" style="margin-top:16px"></div>
   <div class="grid">
@@ -149,24 +150,28 @@ document.querySelectorAll("#seg button").forEach(x=>x.setAttribute("aria-pressed
 document.querySelector("#seg").onclick=e=>{const b=e.target.closest("button");if(b){per=b.dataset.p;earn()}};
 const KINDS=[["coffee","Coffee cup"],["chai","Chai cup"],["cocoa","Hot chocolate"],["cold","Iced glass"],["bun","Bun"],["toast","Toast"],["avocado","Avocado toast"],["sandwich","Sandwich"],["cake","Cake slice"],["brownie","Brownie"],["jar","Dessert jar"]];
 let draft=null,dirty=false,armM=null;
-const fromMenu=m=>m.map(g=>({c:g.c,i:g.i.map(x=>({n:x[0],d:x[1],p:x[2],t:x[3]||"",k:x[4]||"coffee",x:!!x[5]}))}));
+const fromMenu=m=>m.map(g=>({c:g.c,s:g.s||"bakery",tagline:g.tagline||"",i:g.i.map(x=>({n:x[0],d:x[1],p:x[2],t:x[3]||"",k:x[4]||"coffee",x:!!x[5],sub:x[6]||""}))}));
 async function loadMenu(){draft=fromMenu(await(await fetch("/api/menu")).json());dirty=false;mstate("");drawMenu()}
 function mstate(t,bad){const e=$("#mstate");e.textContent=t;e.className=bad?"err":"";$("#msave").disabled=!dirty}
 function drawMenu(){const f=(gi,ii,k)=>`data-g="${gi}" data-i="${ii}" data-f="${k}"`;
-$("#menuEd").innerHTML=draft.map((g,gi)=>`<div class="cat"><div class="mrow"><input class="cn" data-g="${gi}" data-f="c" value="${esc(g.c)}" aria-label="Category name" maxlength="40"><button class="alt" data-act="delcat" data-g="${gi}">${armM=="c"+gi?"Sure?":"Delete category"}</button></div>`+g.i.map((x,ii)=>`<div class="mi"><input ${f(gi,ii,"n")} value="${esc(x.n)}" placeholder="Item name" aria-label="Item name" maxlength="60"><input ${f(gi,ii,"d")} value="${esc(x.d)}" placeholder="Short description" aria-label="Description" maxlength="120"><input type="number" min="1" step="1" ${f(gi,ii,"p")} value="${esc(x.p)}" aria-label="Price in rupees"><input ${f(gi,ii,"t")} value="${esc(x.t)}" placeholder="Tag, e.g. Bestseller" aria-label="Tag" maxlength="20"><select ${f(gi,ii,"k")} aria-label="Picture">${KINDS.map(([k,l])=>`<option value="${k}"${x.k==k?" selected":""}>${l}</option>`).join("")}</select><label class="so"><input type="checkbox" ${f(gi,ii,"x")}${x.x?" checked":""}> Sold out</label><button class="alt" data-act="delitem" data-g="${gi}" data-i="${ii}">${armM==gi+"-"+ii?"Sure?":"Remove"}</button></div>`).join("")+`<button class="alt" data-act="additem" data-g="${gi}">+ Add item</button></div>`).join("")+`<button class="alt" data-act="addcat">+ Add category</button>`}
+$("#menuEd").innerHTML=draft.map((g,gi)=>`<div class="cat"><div class="mrow"><input class="cn" data-g="${gi}" data-f="c" value="${esc(g.c)}" aria-label="Category name" maxlength="40"><select data-g="${gi}" data-f="s" aria-label="Menu section"><option value="bakery"${g.s==='bakery'?' selected':''}>Bakery</option><option value="beverages"${g.s==='beverages'?' selected':''}>Beverages</option></select><input data-g="${gi}" data-f="tagline" value="${esc(g.tagline)}" placeholder="Category catchy line" aria-label="Category catchy line" maxlength="120"><button class="alt" data-act="delcat" data-g="${gi}">${armM=="c"+gi?"Sure?":"Delete category"}</button></div>`+g.i.map((x,ii)=>`<div class="mi"><input ${f(gi,ii,"n")} value="${esc(x.n)}" placeholder="Item name" aria-label="Item name" maxlength="60"><input ${f(gi,ii,"d")} value="${esc(x.d)}" placeholder="Short description" aria-label="Description" maxlength="120"><input type="number" min="1" step="1" ${f(gi,ii,"p")} value="${esc(x.p)}" placeholder="Price pending" aria-label="Price in rupees"><input ${f(gi,ii,"t")} value="${esc(x.t)}" placeholder="Tag, e.g. Bestseller" aria-label="Tag" maxlength="20"><select ${f(gi,ii,"k")} aria-label="Picture">${KINDS.map(([k,l])=>`<option value="${k}"${x.k==k?" selected":""}>${l}</option>`).join("")}</select><input ${f(gi,ii,"sub")} value="${esc(x.sub)}" placeholder="Subcategory, e.g. Jars" aria-label="Subcategory"><label class="so"><input type="checkbox" ${f(gi,ii,"x")}${x.x?" checked":""}> Sold out</label><button class="alt" data-act="delitem" data-g="${gi}" data-i="${ii}">${armM==gi+"-"+ii?"Sure?":"Remove"}</button></div>`).join("")+`<button class="alt" data-act="additem" data-g="${gi}">+ Add item</button></div>`).join("")+`<button class="alt" data-act="addcat">+ Add category</button>`}
 $("#menuEd").addEventListener("input",e=>{const t=e.target,f=t.dataset.f;if(!f||!draft)return;const g=draft[+t.dataset.g];
-if(f=="c")g.c=t.value;else{const x=g.i[+t.dataset.i];x[f]=f=="x"?t.checked:f=="p"?t.value:t.value}
+if(["c","s","tagline"].includes(f))g[f]=t.value;else{const x=g.i[+t.dataset.i];x[f]=f=="x"?t.checked:f=="p"?t.value:t.value}
 dirty=true;mstate("Unsaved changes")});
 $("#menuEd").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b||!draft)return;const a=b.dataset.act,gi=+b.dataset.g,ii=+b.dataset.i;
-if(a=="addcat")draft.push({c:"New category",i:[]});
-else if(a=="additem")draft[gi].i.push({n:"",d:"",p:100,t:"",k:"coffee",x:false});
+if(a=="addcat")draft.push({c:"New category",s:"bakery",tagline:"",i:[]});
+else if(a=="additem")draft[gi].i.push({n:"",d:"",p:100,t:"",k:"coffee",x:false,sub:""});
 else if(a=="delitem"){const k=gi+"-"+ii;if(armM!=k){armM=k;drawMenu();return}armM=null;draft[gi].i.splice(ii,1)}
 else if(a=="delcat"){const k="c"+gi;if(armM!=k){armM=k;drawMenu();return}armM=null;draft.splice(gi,1)}
 dirty=true;mstate("Unsaved changes");drawMenu()});
-$("#msave").onclick=async()=>{const menu=draft.map(g=>({c:g.c.trim(),i:g.i.map(x=>[x.n.trim(),x.d.trim(),Math.round(+x.p),x.t.trim(),x.k,x.x?1:0])}));
+$("#msave").onclick=async()=>{const menu=draft.map(g=>({c:g.c.trim(),s:g.s,tagline:g.tagline.trim(),i:g.i.map(x=>[x.n.trim(),x.d.trim(),x.p===null||String(x.p).trim()===""?null:Math.round(+x.p),x.t.trim(),x.k,x.x?1:0,x.sub.trim()])}));
 $("#msave").disabled=true;try{const r=await api("/api/menu",{method:"PUT",body:JSON.stringify({menu})}),j=await r.json();
 if(!r.ok){mstate(j.error||"Could not save.",true);$("#msave").disabled=false;return}
 draft=fromMenu(j);dirty=false;drawMenu();mstate("Saved. Guests see the new menu right away.")}catch(_){$("#msave").disabled=false}};
+$("#mtemplate").onclick=async()=>{
+ if(!confirm('Load the updated bakery menu and 10 sample beverages? This replaces the menu draft. Review prices and unavailable items, then click Save menu to publish.'))return;
+ try{const r=await api('/api/menu-template');if(!r.ok)throw new Error('Could not load menu.');draft=fromMenu(await r.json());dirty=true;drawMenu();mstate('Updated menu loaded. Review, then Save menu to publish.');}catch(e){mstate(e.message,true);}
+};
 $("#mundo").onclick=()=>{if(draft)loadMenu()};
 $("#md").addEventListener("toggle",()=>{if($("#md").open&&!draft)loadMenu()});
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});

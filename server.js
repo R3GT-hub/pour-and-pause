@@ -32,20 +32,21 @@ const pausedMessage = "We’re not taking orders right now. Please ask a staff m
 const KINDS = ["coffee", "chai", "cocoa", "cold", "bun", "toast", "avocado", "sandwich", "cake", "brownie", "jar"];
 const MENU_FILE = path.join(DATA, "menu.json");
 function cleanMenu(m) {
-  if (!Array.isArray(m) || !m.length || m.length > 12) throw "A menu needs 1 to 12 categories.";
+  if (!Array.isArray(m) || !m.length || m.length > 30) throw "A menu needs 1 to 30 categories.";
   const seen = new Set();
   return m.map(g => {
     const c = String(g && g.c || "").trim().slice(0, 40);
     if (!c || !Array.isArray(g.i) || g.i.length > 60) throw "Each category needs a name and at most 60 items.";
-    return { c, i: g.i.map(x => {
+    const section = g.s === "beverages" || (!g.s && /coffee|chai|tea|drink|beverage/i.test(c)) ? "beverages" : "bakery";
+    return { c, s: section, tagline: String(g.tagline || "").trim().slice(0, 120), i: g.i.map(x => {
       if (!Array.isArray(x)) throw "Bad item.";
       const n = String(x[0] || "").trim().slice(0, 60), d = String(x[1] || "").trim().slice(0, 120), t = String(x[3] || "").trim().slice(0, 20);
-      const p = Math.round(+x[2]), k = KINDS.includes(x[4]) ? x[4] : "coffee";
+      const p = x[2] === null || x[2] === "" ? null : Math.round(+x[2]), k = KINDS.includes(x[4]) ? x[4] : "coffee";
       if (!n) throw "Every item needs a name.";
-      if (!(p >= 1 && p <= 100000)) throw "The price of " + n + " must be between 1 and 100000.";
+      if (p !== null && !(p >= 1 && p <= 100000)) throw "The price of " + n + " must be between 1 and 100000.";
       if (seen.has(n.toLowerCase())) throw n + " appears twice. Item names must be different.";
       seen.add(n.toLowerCase());
-      return [n, d, p, t, k, x[5] ? 1 : 0];
+      return [n, d, p, t, k, x[5] || p === null ? 1 : 0, String(x[6] || "").trim().slice(0, 40)];
     }) };
   });
 }
@@ -81,6 +82,7 @@ function makeOrder(b) {
     const n = String(x && x.n), q = Math.floor(+(x && x.q));
     const it = ITEM.get(n);
     if (!it || !(q >= 1 && q <= 20)) throw "An item in your order is not available.";
+    if (it[2] === null) throw n + " is not available to order yet.";
     if (it[5]) throw n + " is sold out right now. Please remove it from your order.";
     return { n, q, amt: it[2] * q };
   });
@@ -101,10 +103,14 @@ const page = (res, f) => { res.writeHead(200, PAGE_HEADERS); fs.createReadStream
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x"), p = url.pathname, m = req.method;
   try {
-    if (m == "GET" && p == "/") return page(res, "index.html");
+    if (m == "GET" && ["/", "/bakery", "/beverages", "/bakery/", "/beverages/"].includes(p)) return page(res, "index.html");
     if (m == "GET" && p == "/owner") return page(res, "owner.html");
     if (m == "GET" && p == "/logo.png") { res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }); return fs.createReadStream(path.join(__dirname, "public", "logo.png")).pipe(res); }
     if (m == "GET" && p == "/health") return json(res, 200, { ok: true });
+    if (m == "GET" && p == "/api/menu-template") {
+      if (!authed(req)) return json(res, 401, { error: "Not signed in." });
+      return json(res, 200, cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname, "menu.json"), "utf8"))));
+    }
     if (m == "GET" && p == "/api/menu") return json(res, 200, MENU);
 
     if (m == "GET" && p == "/api/ordering") return json(res, 200, { acceptingOrders });
@@ -144,6 +150,7 @@ http.createServer(async (req, res) => {
     if (m == "PUT" && p == "/api/menu") { // owner edits the menu
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
       let clean; try { clean = cleanMenu((await readBody(req, 300000)).menu); } catch (e) { return json(res, 400, { error: typeof e == "string" ? e : "Bad request" }); }
+      if (fs.existsSync(MENU_FILE)) fs.copyFileSync(MENU_FILE, MENU_FILE + ".backup");
       const t = MENU_FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(clean)); fs.renameSync(t, MENU_FILE);
       MENU = clean; ITEM = itemMap();
       return json(res, 200, MENU);

@@ -1,134 +1,696 @@
 [
- {
-  "c": "Coffee",
-  "i": [
-   [
-    "Filter coffee",
-    "South Indian decoction, frothed milk",
-    120,
-    "Bestseller",
-    "coffee",
-    0
-   ],
-   [
-    "Flat white",
-    "Double ristretto, silky milk",
-    190,
-    "",
-    "coffee",
-    0
-   ],
-   [
-    "Cold brew",
-    "Steeped 18 hours, over ice",
-    210,
-    "",
-    "cold",
-    0
-   ],
-   [
-    "Cappuccino",
-    "Classic and balanced",
-    170,
-    "",
-    "coffee",
-    0
-   ]
-  ]
- },
- {
-  "c": "Chai & more",
-  "i": [
-   [
-    "Masala chai",
-    "Ginger, cardamom, slow-boiled",
-    90,
-    "",
-    "chai",
-    0
-   ],
-   [
-    "Kesar chai",
-    "Saffron and almond",
-    140,
-    "",
-    "chai",
-    0
-   ],
-   [
-    "Hot chocolate",
-    "Dark cocoa, no shortcuts",
-    180,
-    "",
-    "cocoa",
-    0
-   ]
-  ]
- },
- {
-  "c": "Food",
-  "i": [
-   [
-    "Maska bun",
-    "Toasted, white butter, jam",
-    110,
-    "",
-    "bun",
-    0
-   ],
-   [
-    "Chilli cheese toast",
-    "Sourdough, three cheeses",
-    220,
-    "Bestseller",
-    "toast",
-    0
-   ],
-   [
-    "Avocado toast",
-    "Lime, chilli flakes, seeds",
-    320,
-    "",
-    "avocado",
-    0
-   ],
-   [
-    "Veg club sandwich",
-    "Grilled, with fries",
-    260,
-    "",
-    "sandwich",
-    0
-   ]
-  ]
- },
- {
-  "c": "Sweet",
-  "i": [
-   [
-    "Basque cheesecake",
-    "Burnt top, creamy centre",
-    290,
-    "",
-    "cake",
-    0
-   ],
-   [
-    "Walnut brownie",
-    "Warm, with ice cream",
-    230,
-    "",
-    "brownie",
-    0
-   ],
-   [
-    "Tiramisu jar",
-    "Coffee-soaked, made daily",
-    260,
-    "",
-    "jar",
-    0
-   ]
-  ]
- }
+  {
+    "c": "Croissants and Danish",
+    "s": "bakery",
+    "tagline": "Flaky layers. Happy mornings.",
+    "i": [
+      [
+        "Butter Croissant",
+        "",
+        69,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Chocolate Croissant",
+        "",
+        79,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Apple Danish",
+        "",
+        69,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Blueberry Danish",
+        "",
+        69,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Cheese Danish",
+        "",
+        79,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Cinnamon Roll",
+        "",
+        69,
+        "",
+        "bun",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Muffins and Cupcakes",
+    "s": "bakery",
+    "tagline": "Little bakes, big smiles.",
+    "i": [
+      [
+        "Double Chocolate Muffin",
+        "",
+        59,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Banana Walnut Muffin",
+        "",
+        59,
+        "",
+        "cake",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Tea Cakes and Loaves",
+    "s": "bakery",
+    "tagline": "A slice of comfort with every cup.",
+    "i": [
+      [
+        "Banana Walnut Loaf",
+        "400 g loaf",
+        100,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Marble Loaf",
+        "400 g loaf",
+        100,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Lemon Loaf",
+        "400 g loaf",
+        150,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Chocolate Loaf",
+        "400 g loaf",
+        170,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Plum Loaf",
+        "400 g loaf",
+        200,
+        "",
+        "cake",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Toast",
+    "s": "bakery",
+    "tagline": "Your daily bread, dressed to impress.",
+    "i": [
+      [
+        "Caramelized Banana French Toast",
+        "",
+        99,
+        "",
+        "toast",
+        0,
+        ""
+      ],
+      [
+        "Lemon Blueberry French Toast",
+        "",
+        99,
+        "",
+        "toast",
+        0,
+        ""
+      ],
+      [
+        "Cheese Garlic Toast",
+        "",
+        89,
+        "",
+        "toast",
+        0,
+        ""
+      ],
+      [
+        "Avocado Toast",
+        "",
+        109,
+        "",
+        "toast",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Cookies and Chocolates",
+    "s": "bakery",
+    "tagline": "A little crunch. A little melt. A lot of bliss.",
+    "i": [
+      [
+        "Chocolate Chip Cookie",
+        "200 g pack",
+        200,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Oatmeal Cookie",
+        "200 g pack",
+        220,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Butter Cookie",
+        "200 g pack",
+        200,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Coconut Cookie",
+        "200 g pack",
+        220,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Jeera Cookie",
+        "200 g pack",
+        220,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Pistachio Cookie",
+        "200 g pack",
+        200,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Almond Chocolate",
+        "Pack of 6",
+        80,
+        "",
+        "brownie",
+        0,
+        ""
+      ],
+      [
+        "Coconut Chocolate",
+        "Pack of 6",
+        60,
+        "",
+        "brownie",
+        0,
+        ""
+      ],
+      [
+        "Pistachio Chocolate",
+        "Pack of 6",
+        100,
+        "",
+        "brownie",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Brownies",
+    "s": "bakery",
+    "tagline": "Fudgy middles. Crispy edges. Zero sharing.",
+    "i": [
+      [
+        "Classic Chocolate Brownie",
+        "100 g",
+        99,
+        "",
+        "brownie",
+        0,
+        ""
+      ],
+      [
+        "Walnut Brownie",
+        "100 g",
+        99,
+        "",
+        "brownie",
+        0,
+        ""
+      ],
+      [
+        "Lotus Biscoff Caramel Brownie",
+        "100 g",
+        119,
+        "",
+        "brownie",
+        0,
+        ""
+      ],
+      [
+        "Pistachio Caramelised Nuts Brownie",
+        "100 g",
+        119,
+        "",
+        "brownie",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Desserts",
+    "s": "bakery",
+    "tagline": "Save room. You’ll thank yourself.",
+    "i": [
+      [
+        "Apple Crumble",
+        "",
+        89,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Lotus Cheesecake",
+        "",
+        109,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Blueberry Cheesecake",
+        "",
+        99,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Strawberry Cheesecake",
+        "",
+        99,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Chocolate Lava",
+        "",
+        79,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Strawberry Tres Leches",
+        "",
+        109,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Dubai Chocolate Pie",
+        "",
+        99,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Chocolate Pistachio Kunafa",
+        "",
+        109,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Italian Tiramisu",
+        "",
+        109,
+        "",
+        "jar",
+        0,
+        "Jars"
+      ],
+      [
+        "Chocolate Mousse",
+        "",
+        109,
+        "",
+        "jar",
+        0,
+        "Jars"
+      ],
+      [
+        "Mango Mousse",
+        "",
+        109,
+        "",
+        "jar",
+        0,
+        "Jars"
+      ],
+      [
+        "Strawberry Falooda",
+        "",
+        109,
+        "",
+        "jar",
+        0,
+        "Jars"
+      ]
+    ]
+  },
+  {
+    "c": "Savoury Bakery",
+    "s": "bakery",
+    "tagline": "Golden bites for your savoury side.",
+    "i": [
+      [
+        "Veg Puff",
+        "",
+        69,
+        "",
+        "sandwich",
+        0,
+        ""
+      ],
+      [
+        "Paneer Puff",
+        "",
+        79,
+        "",
+        "sandwich",
+        0,
+        ""
+      ],
+      [
+        "Peri Peri Croissant",
+        "",
+        89,
+        "",
+        "sandwich",
+        0,
+        ""
+      ],
+      [
+        "Coleslaw Sandwich",
+        "",
+        99,
+        "",
+        "sandwich",
+        0,
+        ""
+      ],
+      [
+        "Veg Bruschetta",
+        "",
+        99,
+        "",
+        "sandwich",
+        0,
+        ""
+      ],
+      [
+        "Peri Peri Fries",
+        "",
+        89,
+        "",
+        "sandwich",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Bread Collection",
+    "s": "bakery",
+    "tagline": "Your next great bite starts here.",
+    "i": [
+      [
+        "Jumbo Bread",
+        "450 g loaf",
+        140,
+        "",
+        "toast",
+        0,
+        ""
+      ],
+      [
+        "Multigrain Bread",
+        "450 g loaf",
+        180,
+        "",
+        "toast",
+        0,
+        ""
+      ],
+      [
+        "Brown Bread",
+        "450 g loaf",
+        120,
+        "",
+        "toast",
+        0,
+        ""
+      ],
+      [
+        "Focaccia Bread",
+        "450 g loaf",
+        200,
+        "",
+        "toast",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Pastries",
+    "s": "bakery",
+    "tagline": "Layers of joy, one forkful at a time.",
+    "i": [
+      [
+        "Dutch Chocolate Pastry",
+        "",
+        99,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Red Velvet Pastry",
+        "",
+        99,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Chocolate Hazelnut Pastry",
+        "",
+        109,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Fresh Fruit Pastry",
+        "",
+        99,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Black Forest Pastry",
+        "",
+        89,
+        "",
+        "cake",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Coffee",
+    "s": "beverages",
+    "tagline": "A good sip for every mood.",
+    "i": [
+      [
+        "Espresso",
+        "",
+        80,
+        "",
+        "coffee",
+        0,
+        ""
+      ],
+      [
+        "Americano",
+        "",
+        100,
+        "",
+        "coffee",
+        0,
+        ""
+      ],
+      [
+        "Cappuccino",
+        "",
+        140,
+        "",
+        "coffee",
+        0,
+        ""
+      ],
+      [
+        "Cafe Latte",
+        "",
+        150,
+        "",
+        "coffee",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Tea and Chocolate",
+    "s": "beverages",
+    "tagline": "A good sip for every mood.",
+    "i": [
+      [
+        "Masala Chai",
+        "",
+        60,
+        "",
+        "chai",
+        0,
+        ""
+      ],
+      [
+        "Lemon Tea",
+        "",
+        70,
+        "",
+        "chai",
+        0,
+        ""
+      ],
+      [
+        "Hot Chocolate",
+        "",
+        150,
+        "",
+        "cocoa",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Cold Drinks",
+    "s": "beverages",
+    "tagline": "A good sip for every mood.",
+    "i": [
+      [
+        "Iced Coffee",
+        "",
+        160,
+        "",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Cold Brew",
+        "",
+        170,
+        "",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Fresh Lime Soda",
+        "",
+        90,
+        "",
+        "cold",
+        0,
+        ""
+      ]
+    ]
+  }
 ]

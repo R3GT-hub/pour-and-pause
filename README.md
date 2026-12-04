@@ -47,3 +47,21 @@ Back up this file together with `orders.json` and `menu.json`. A first deploymen
 
 ## Orders without tables
 New orders do not store a table number. The guest page, owner dashboard and CSV export identify orders by order number and customer details. Existing saved orders remain unchanged and can still be delivered.
+
+## Bakery and Beverages pages
+The customer home page offers Bakery (/bakery) and Beverages (/beverages).
+Both pages retain the item cards, category filters, ordering and Stop/Resume behaviour.
+The cart is shared between pages in the same browser tab. Jars is within Desserts.
+The bundled menu contains 57 bakery items and 10 sample beverages with temporary prices.
+Confirmed sizes: loaves 400 g, cookie packs 200 g, breads 450 g, brownies 100 g.
+Chocolate packs contain 6 pieces: Almond INR 80, Coconut INR 60, Pistachio INR 100.
+No cost prices are included in the public menu data.
+
+### Apply the new menu on an existing deployment
+The saved menu on your volume takes priority over menu.json, preserving owner edits.
+After deploying, open owner > Menu > Load updated menu. Review the draft and Save menu.
+This publishes the bundled Bakery and Beverages menu; it replaces the previous menu.
+Each save backs up the previous saved menu to DATA_DIR/menu.json.backup.
+Use the section dropdown to place a category in Bakery or Beverages. Category catchy lines
+and item subcategories can be edited. Blank prices mean unavailable; enter a confirmed selling
+price and untick Sold out to enable an item. Review the sample drink prices before opening orders.
