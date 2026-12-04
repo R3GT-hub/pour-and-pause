@@ -71,6 +71,8 @@ footer{padding:0 0 120px;color:var(--muted);font-size:14px}
 .brand small{display:block;font:500 11px "DM Sans";letter-spacing:.14em;text-transform:uppercase;color:#CDBFA6;margin-top:2px}
 .item.out{opacity:.6}.soldout{font-weight:700;color:var(--muted);border:1.5px dashed var(--muted);border-radius:999px;padding:6px 14px}
 .mapbox{margin-top:8px}.mapbox iframe{width:100%;height:260px;border:0;border-radius:18px;background:var(--line)}
+.ordering-note{margin:16px 0;padding:14px;border:2px solid #b32d22;border-radius:12px;font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -83,7 +85,7 @@ footer{padding:0 0 120px;color:var(--muted);font-size:14px}
   <div class="meta"><span>Open daily, 8 am to 11 pm</span><span>Sonava Dungri, Aravali Vihar, Alwar</span></div>
 </div></header>
 <nav><div class="wrap" id="tabs" role="group" aria-label="Menu categories"></div></nav>
-<main class="wrap"><div class="list" id="list"></div>
+<main class="wrap"><p id="orderingNote" class="ordering-note" role="status">Checking whether orders are open…</p><div class="list" id="list"></div>
 <section class="mapbox" aria-labelledby="fh"><h2 class="sec" id="fh">Find us</h2><p style="margin:0 0 8px">Sonava Dungri, Aravali Vihar, Alwar</p>
 <iframe title="Map showing the cafe location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Sonava%20Dungri%2C%20Aravali%20Vihar%2C%20Alwar%2C%20Rajasthan&output=embed"></iframe>
 <a class="cta" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Sonava%20Dungri%2C%20Aravali%20Vihar%2C%20Alwar%2C%20Rajasthan">Get directions</a></section>
@@ -106,7 +108,7 @@ const ART={"Filter coffee":["cup","#6B3E26","#E8C77B"],"Flat white":["cup","#B98
 const KIND={coffee:["cup","#6B3E26","#E8C77B"],chai:["cup","#C68B4E","#D8E0C4"],cocoa:["cup","#5A3320","#D8E0C4"],cold:["glass","#4A2A1A","#E8C77B"],bun:["bun","#E9A85C","#F2C4AE"],toast:["toast","#FFC83D","#F2C4AE"],avocado:["toast","#8FBF4A","#F2C4AE"],sandwich:["sand","#D9342B","#F2C4AE"],cake:["cake","#9A5A2B","#D7B49A"],brownie:["brown","#4A2A1A","#D7B49A"],jar:["jar","#C9A27A","#D7B49A"]};
 const pic=(n,kk)=>{const[k,c,bg]=KIND[kk]||ART[n]||ART["Filter coffee"];return`<div class='pic' style='background:${bg}'><svg viewBox='0 0 100 100' width='72' height='72' aria-hidden='true'>${S[k](c)}</svg></div>`};
 const $=s=>document.querySelector(s),money=n=>"₹"+n;
-let cat=-1,cart={},table=1;
+let cat=-1,cart={},table=1,acceptingOrders=false,orderingKnown=false;
 const m=location.hash.match(/^#table-(\d+)$/);if(m)table=Math.min(30,Math.max(1,+m[1]));
 $("#table").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}" ${i+1==table?"selected":""}>${i+1}</option>`).join("");
 $("#table").onchange=e=>{table=+e.target.value;try{history.replaceState(null,"","#table-"+table)}catch(_){}};
@@ -114,13 +116,13 @@ const find=n=>MENU.flatMap(g=>g.i).find(x=>x[0]==n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 function tabs(){$("#tabs").innerHTML=[{c:"All"},...MENU].map((g,i)=>`<button aria-pressed="${i-1==cat}" data-i="${i-1}">${esc(g.c)}</button>`).join("");
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{cat=+b.dataset.i;tabs();list()})}
-function ctl(n){const q=cart[n]||0,e=esc(n);return q?`<button data-a="-" data-n="${e}" aria-label="Remove one ${e}">−</button><b>${q}</b><button data-a="+" data-n="${e}" aria-label="Add one ${e}">+</button>`:`<button class="add" data-a="+" data-n="${e}">Add</button>`}
+function ctl(n){if(!acceptingOrders)return '<span class="soldout">'+(orderingKnown?'Orders paused':'Ordering unavailable')+'</span>';const q=cart[n]||0,e=esc(n);return q?`<button data-a="-" data-n="${e}" aria-label="Remove one ${e}">−</button><b>${q}</b><button data-a="+" data-n="${e}" aria-label="Add one ${e}">+</button>`:`<button class="add" data-a="+" data-n="${e}">Add</button>`}
 const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div><h3>${esc(n)}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${money(p)}</div><div class="qty">${out?'<span class="soldout">Sold out</span>':ctl(n)}</div></div>`;
 function list(){$("#list").innerHTML=(cat<0?MENU:[MENU[cat]]).map(g=>(cat<0?`<h2 class="sec">${esc(g.c)}</h2>`:"")+g.i.map(card).join("")).join("");bar()}
-function change(n,d){cart[n]=Math.max(0,(cart[n]||0)+d);if(!cart[n])delete cart[n];list();if($("#dlg").open)sheet()}
+function change(n,d){if(!acceptingOrders)return;cart[n]=Math.max(0,(cart[n]||0)+d);if(!cart[n])delete cart[n];list();if($("#dlg").open)sheet()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)change(b.dataset.n,b.dataset.a=="+"?1:-1)});
 const tot=()=>Object.entries(cart).reduce((s,[n,q])=>s+find(n)[2]*q,0),cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
-function bar(){const c=cnt();$("#bar").hidden=!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
+function bar(){const c=cnt();$("#bar").hidden=!acceptingOrders||!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
 function sheet(){const ents=Object.entries(cart);
 if(!ents.length){$("#dlg").close();return}
 $("#sheet").innerHTML=`<h2>Your order</h2><p style="margin:0 0 8px;color:var(--muted)">Table ${table}</p>${ents.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
@@ -130,19 +132,39 @@ $("#sheet").innerHTML=`<h2>Your order</h2><p style="margin:0 0 8px;color:var(--m
 const p=$("#place"),g=$("#gname"),ph=$("#gphone"),nt=$("#note");g.value=guest.name;ph.value=guest.phone;nt.value=guest.note;
 const upd=()=>{guest.name=g.value.trim();guest.phone=ph.value.trim();guest.note=nt.value};
 [g,ph,nt].forEach(el=>el.oninput=upd);
-p.onclick=async()=>{upd();const d=guest.phone.replace(/\D/g,""),bad=!guest.name?"Enter your name.":d.length<10?"Enter a valid phone number.":"";if(bad){$("#err").textContent=bad;return}
+p.onclick=async()=>{if(!acceptingOrders)return;upd();const d=guest.phone.replace(/\D/g,""),bad=!guest.name?"Enter your name.":d.length<10?"Enter a valid phone number.":"";if(bad){$("#err").textContent=bad;return}
 p.disabled=true;p.textContent="Sending…";
-try{const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({table,name:guest.name,phone:guest.phone,note:guest.note,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong");done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;p.disabled=false;p.textContent="Place order"}};
-$("#close").onclick=()=>$("#dlg").close()}
+try{const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({table,name:guest.name,phone:guest.phone,note:guest.note,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;p.disabled=!acceptingOrders;p.textContent=acceptingOrders?"Place order":"Orders unavailable"}};
+$("#close").onclick=()=>$("#dlg").close();updateCheckout()}
 const guest={name:"",phone:"",note:""};
 let poll=null;
 function done(j){cart={};guest.note="";
 $("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p>Table ${table}. We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
 $("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
 poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(s.status=="delivered"){const e=$("#st");if(e)e.textContent="Delivered. Enjoy!";clearInterval(poll)}}catch(_){}},5000)}
-$("#open").onclick=()=>{sheet();$("#dlg").showModal();bar()};
+$("#open").onclick=()=>{if(!acceptingOrders)return;sheet();$("#dlg").showModal();bar()};
 $("#dlg").addEventListener("close",()=>{list()});
 $("#dlg").addEventListener("click",e=>{if(e.target==$("#dlg"))$("#dlg").close()});
+function updateCheckout(){
+  const p=$("#place");
+  if(p&&p.textContent!=="Sending…"){p.disabled=!acceptingOrders;p.textContent=acceptingOrders?"Place order":"Orders unavailable";}
+  if(p){document.querySelectorAll("#sheet [data-a]").forEach(b=>b.disabled=!acceptingOrders);}
+}
+function setOrdering(value,known=true){
+  const changed=acceptingOrders!==value||orderingKnown!==known;
+  acceptingOrders=value;orderingKnown=known;
+  $("#orderingNote").hidden=value;
+  $("#orderingNote").textContent=known?"We’ve stopped taking orders for now. Please check back soon or ask our staff.":"Could not check whether orders are open. Reconnecting…";
+  if(changed)list();
+  updateCheckout();bar();
+}
+async function loadOrdering(){
+  try{const r=await fetch("/api/ordering");if(!r.ok)throw new Error();const j=await r.json();
+    if(typeof j.acceptingOrders!=="boolean")throw new Error();setOrdering(j.acceptingOrders);
+  }catch(_){setOrdering(false,false);}
+}
+loadOrdering();setInterval(loadOrdering,4000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadOrdering();});
 function loadMenu(){return fetch("/api/menu").then(r=>r.json()).then(m=>{MENU=m;if(cat>=MENU.length)cat=-1;for(const n in cart){const it=find(n);if(!it||it[5])delete cart[n]}tabs();list();if($("#dlg").open)sheet()})}
 loadMenu().catch(()=>{$("#list").textContent="Could not load the menu. Please refresh."});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#dlg").open)loadMenu().catch(()=>{})});

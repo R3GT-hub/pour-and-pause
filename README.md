@@ -35,3 +35,11 @@ Prices are always taken from the server's menu, never from the guest's browser.
 
 ## Back up
 All orders live in one file: `DATA_DIR/orders.json`. Copy it now and then.
+
+## Stop and resume orders
+On the owner page, tap **Stop orders** and confirm. Tap **Resume orders** to reopen.
+Guest pages update within about four seconds; the server immediately rejects new orders while paused,
+including submissions from pages already open. Carts are kept so guests can continue when ordering resumes.
+Existing orders can still be tracked and marked delivered, and the menu can still be edited.
+The setting is stored in `DATA_DIR/settings.json` and survives restarts when DATA_DIR is on a persistent volume.
+Back up this file together with `orders.json` and `menu.json`. A first deployment starts with orders open.

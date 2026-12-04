@@ -14,6 +14,19 @@ let orders = [];
 try { orders = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 const save = () => { const t = FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(orders)); fs.renameSync(t, FILE); };
 
+// Persist ordering availability separately from orders and menu edits.
+const SETTINGS_FILE = path.join(DATA, "settings.json");
+let acceptingOrders = true;
+try {
+  const settings = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8"));
+  if (typeof settings.acceptingOrders !== "boolean") throw new Error("Invalid ordering settings");
+  acceptingOrders = settings.acceptingOrders;
+} catch (e) {
+  // Missing settings mean a first deployment. Unreadable settings must not reopen the cafe.
+  if (e.code !== "ENOENT") throw e;
+}
+const pausedMessage = "We’re not taking orders right now. Please ask a staff member.";
+
 // The menu. Each item is [name, description, price, tag, picture, soldOut].
 // The first start copies the bundled menu.json onto the data disk; after that the owner edits it from the dashboard.
 const KINDS = ["coffee", "chai", "cocoa", "cold", "bun", "toast", "avocado", "sandwich", "cake", "brownie", "jar"];
@@ -96,9 +109,24 @@ http.createServer(async (req, res) => {
     if (m == "GET" && p == "/health") return json(res, 200, { ok: true });
     if (m == "GET" && p == "/api/menu") return json(res, 200, MENU);
 
+    if (m == "GET" && p == "/api/ordering") return json(res, 200, { acceptingOrders });
+    if (m == "PUT" && p == "/api/ordering") {
+      if (!authed(req)) return json(res, 401, { error: "Not signed in." });
+      const b = await readBody(req);
+      if (typeof b.acceptingOrders !== "boolean") return json(res, 400, { error: "acceptingOrders must be true or false." });
+      const t = SETTINGS_FILE + ".tmp";
+      fs.writeFileSync(t, JSON.stringify({ acceptingOrders: b.acceptingOrders }));
+      fs.renameSync(t, SETTINGS_FILE);
+      acceptingOrders = b.acceptingOrders;
+      return json(res, 200, { acceptingOrders });
+    }
+
     if (m == "POST" && p == "/api/orders") {
+      if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       if (limited("o" + ipOf(req), 6, 600e3)) return json(res, 429, { error: "Too many orders. Please ask a staff member." });
       let o; try { o = makeOrder(await readBody(req)); } catch (e) { return json(res, 400, { error: typeof e == "string" ? e : "Bad request" }); }
+      // Recheck after reading the body: the owner may have paused during upload.
+      if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       orders.push(o); save();
       return json(res, 201, { id: o.id, no: o.no });
     }

@@ -56,13 +56,16 @@ th{position:sticky;top:0;background:var(--card);z-index:1}
 .mbar{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 summary{cursor:pointer}summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media (max-width:760px){.mi{grid-template-columns:1fr 1fr}.mi input:nth-child(1),.mi input:nth-child(2){grid-column:1 / -1}}
+.top div{flex-wrap:wrap}#ordering{background:#b32d22}#ordering.resume{background:#167242}
+button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12px;border:2px solid #b32d22;border-radius:10px}
 </style>
 </head>
 <body>
 <div id="login" hidden><h2>Owner sign in</h2><form id="lf"><input type="password" id="pw" placeholder="Password" autocomplete="current-password" aria-label="Password"><button style="width:100%">Sign in</button></form><p class="err" id="lerr" role="alert"></p></div>
 <div id="app" hidden>
-<div class="top"><h1><img src="/logo.png" alt="">Bake n Bliss</h1><div><button class="alt" id="snd">Turn sound on</button><button class="alt" id="out">Sign out</button></div></div>
+<div class="top"><h1><img src="/logo.png" alt="">Bake n Bliss</h1><div><button id="ordering" disabled>Checking orders…</button><button class="alt" id="snd">Turn sound on</button><button class="alt" id="out">Sign out</button></div></div>
 <main>
+  <p id="orderingNote" class="ordering-note" role="status" hidden></p>
   <section><h2>Live orders <span id="lc"></span></h2><div class="live" id="live"></div></section>
   <section><details id="md"><summary><h2 style="display:inline">Menu</h2> <span style="color:var(--muted)">add, change prices, mark sold out</span></summary>
   <div class="vs tall" id="menuEd" style="margin-top:12px"></div>
@@ -92,8 +95,33 @@ if(r.ok){$("#pw").value="";start()}else $("#lerr").textContent=(await r.json()).
 $("#out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});seen=null;draft=null;gate()};
 function beep(){if(!sound)return;try{[880,1175].forEach((f,i)=>{const t=ctx.currentTime+i*.2,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.3)})}catch(_){}}
 $("#snd").onclick=()=>{sound=!sound;if(sound){ctx=ctx||new AudioContext();beep()}$("#snd").textContent=sound?"Sound on":"Turn sound on"};
+let acceptingOrders=null,orderingBusy=false,orderingVersion=0;
+function showOrdering(value){
+  acceptingOrders=value;
+  const b=$("#ordering");b.disabled=orderingBusy;b.textContent=value?"Stop orders":"Resume orders";
+  b.classList.toggle("resume",!value);
+  $("#orderingNote").hidden=value;
+  $("#orderingNote").textContent="Orders are paused. Existing orders can still be delivered. Tap Resume orders to accept new orders.";
+}
+async function loadOrdering(){
+  const version=orderingVersion;
+  try{const r=await api("/api/ordering");if(!r.ok)throw new Error("Could not check ordering status.");
+    const j=await r.json();if(typeof j.acceptingOrders!=="boolean")throw new Error("Invalid ordering status.");
+    if(!orderingBusy&&version===orderingVersion)showOrdering(j.acceptingOrders);
+  }catch(e){if(e.message!=="auth"&&version===orderingVersion&&!orderingBusy){$("#ordering").disabled=true;$("#ordering").textContent="Status unavailable";$("#orderingNote").hidden=false;$("#orderingNote").textContent="Could not check ordering status. Retrying…";}}
+}
+$("#ordering").onclick=async()=>{
+  if(orderingBusy||acceptingOrders===null)return;
+  const next=!acceptingOrders;
+  if(!next&&!confirm("Stop accepting new orders? Existing orders can still be delivered."))return;
+  orderingBusy=true;orderingVersion++;$("#ordering").disabled=true;
+  try{const r=await api("/api/ordering",{method:"PUT",body:JSON.stringify({acceptingOrders:next})});const j=await r.json();
+    if(!r.ok)throw new Error(j.error||"Could not change ordering status.");showOrdering(j.acceptingOrders);
+  }catch(e){if(e.message!=="auth"){alert(e.message==="Failed to fetch"?"Connection lost. Checking whether your change was saved…":e.message);}}
+  finally{orderingBusy=false;orderingVersion++;await loadOrdering();}
+};
 function start(){$("#login").hidden=true;$("#app").hidden=false;load();clearInterval(timer);timer=setInterval(load,4000)}
-async function load(){try{orders=await(await api("/api/orders")).json()}catch(_){return}
+async function load(){loadOrdering();try{orders=await(await api("/api/orders")).json()}catch(_){return}
 const ids=new Set(orders.filter(o=>o.status=="new").map(o=>o.id));
 if(seen){const add=[...ids].filter(i=>!seen.has(i));if(add.length){add.forEach(i=>fresh.add(i));beep()}}seen=ids;render()}
 function render(){const live=orders.filter(o=>o.status=="new").sort((a,b)=>a.ts-b.ts);
