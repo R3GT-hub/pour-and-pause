@@ -105,6 +105,10 @@ http.createServer(async (req, res) => {
   try {
     if (m == "GET" && ["/", "/bakery", "/beverages", "/bakery/", "/beverages/"].includes(p)) return page(res, "index.html");
     if (m == "GET" && p == "/owner") return page(res, "owner.html");
+    if (m == "GET" && p == "/menu-qr.png") {
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" });
+      return fs.createReadStream(path.join(__dirname, "public", "menu-qr.png")).pipe(res);
+    }
     if (m == "GET" && p == "/logo.png") { res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }); return fs.createReadStream(path.join(__dirname, "public", "logo.png")).pipe(res); }
     if (m == "GET" && p == "/health") return json(res, 200, { ok: true });
     if (m == "GET" && p == "/api/menu-template") {
