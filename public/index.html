@@ -25,8 +25,6 @@ h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",sans-serif;margin:0;line-he
 @media (prefers-reduced-motion:reduce){.hero:before,.hero:after{animation:none}}
 .hero h1{font-size:clamp(38px,10.5vw,72px);font-weight:800;letter-spacing:-.04em;color:#E8C77B}
 .hero p{max-width:30ch;color:#EADFC8;font-size:19px;margin:16px 0 22px}
-.table{display:inline-flex;align-items:center;gap:10px;background:#E8C77B;color:#3B2A20;border-radius:999px;padding:8px 8px 8px 18px;font-weight:700}
-.table select{font:inherit;border:0;border-radius:999px;padding:6px 10px;background:#3B2A20;color:#E8C77B;font-weight:700}
 .meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;color:#CDBFA6;font-size:14px}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;gap:8px;overflow-x:auto;padding:12px 20px}
@@ -78,10 +76,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <body>
 <header class="hero"><div class="wrap"><div class="brand"><img class="logo" src="/logo.png" alt=""><span>Bake n Bliss<small>Moments u carry</small></span></div>
   <h1>Good coffee.<br>Better pauses.</h1>
-  <p>Fresh coffee, slow chai and good food. Order from your seat and we’ll bring it over.</p>
-  <label class="table">Your table
-    <select id="table" aria-label="Table number"></select>
-  </label>
+  <p>Fresh coffee, slow chai and good food. Browse our menu and place your order.</p>
   <div class="meta"><span>Open daily, 8 am to 11 pm</span><span>Sonava Dungri, Aravali Vihar, Alwar</span></div>
 </div></header>
 <nav><div class="wrap" id="tabs" role="group" aria-label="Menu categories"></div></nav>
@@ -108,10 +103,7 @@ const ART={"Filter coffee":["cup","#6B3E26","#E8C77B"],"Flat white":["cup","#B98
 const KIND={coffee:["cup","#6B3E26","#E8C77B"],chai:["cup","#C68B4E","#D8E0C4"],cocoa:["cup","#5A3320","#D8E0C4"],cold:["glass","#4A2A1A","#E8C77B"],bun:["bun","#E9A85C","#F2C4AE"],toast:["toast","#FFC83D","#F2C4AE"],avocado:["toast","#8FBF4A","#F2C4AE"],sandwich:["sand","#D9342B","#F2C4AE"],cake:["cake","#9A5A2B","#D7B49A"],brownie:["brown","#4A2A1A","#D7B49A"],jar:["jar","#C9A27A","#D7B49A"]};
 const pic=(n,kk)=>{const[k,c,bg]=KIND[kk]||ART[n]||ART["Filter coffee"];return`<div class='pic' style='background:${bg}'><svg viewBox='0 0 100 100' width='72' height='72' aria-hidden='true'>${S[k](c)}</svg></div>`};
 const $=s=>document.querySelector(s),money=n=>"₹"+n;
-let cat=-1,cart={},table=1,acceptingOrders=false,orderingKnown=false;
-const m=location.hash.match(/^#table-(\d+)$/);if(m)table=Math.min(30,Math.max(1,+m[1]));
-$("#table").innerHTML=Array.from({length:30},(_,i)=>`<option value="${i+1}" ${i+1==table?"selected":""}>${i+1}</option>`).join("");
-$("#table").onchange=e=>{table=+e.target.value;try{history.replaceState(null,"","#table-"+table)}catch(_){}};
+let cat=-1,cart={},acceptingOrders=false,orderingKnown=false;
 const find=n=>MENU.flatMap(g=>g.i).find(x=>x[0]==n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 function tabs(){$("#tabs").innerHTML=[{c:"All"},...MENU].map((g,i)=>`<button aria-pressed="${i-1==cat}" data-i="${i-1}">${esc(g.c)}</button>`).join("");
@@ -125,7 +117,7 @@ const tot=()=>Object.entries(cart).reduce((s,[n,q])=>s+find(n)[2]*q,0),cnt=()=>O
 function bar(){const c=cnt();$("#bar").hidden=!acceptingOrders||!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
 function sheet(){const ents=Object.entries(cart);
 if(!ents.length){$("#dlg").close();return}
-$("#sheet").innerHTML=`<h2>Your order</h2><p style="margin:0 0 8px;color:var(--muted)">Table ${table}</p>${ents.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
+$("#sheet").innerHTML=`<h2>Your order</h2>${ents.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
 <div class="row total"><span>Total</span><span>${money(tot())}</span></div>
 <input id="gname" class="field" autocomplete="name" placeholder="Your name" aria-label="Your name"><input id="gphone" class="field" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone number" aria-label="Phone number"><textarea id="note" rows="2" placeholder="Note for the kitchen (allergies, less sugar…)" aria-label="Order note"></textarea><p id="err" class="err" role="alert"></p>
 <button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
@@ -134,12 +126,12 @@ const upd=()=>{guest.name=g.value.trim();guest.phone=ph.value.trim();guest.note=
 [g,ph,nt].forEach(el=>el.oninput=upd);
 p.onclick=async()=>{if(!acceptingOrders)return;upd();const d=guest.phone.replace(/\D/g,""),bad=!guest.name?"Enter your name.":d.length<10?"Enter a valid phone number.":"";if(bad){$("#err").textContent=bad;return}
 p.disabled=true;p.textContent="Sending…";
-try{const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({table,name:guest.name,phone:guest.phone,note:guest.note,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;p.disabled=!acceptingOrders;p.textContent=acceptingOrders?"Place order":"Orders unavailable"}};
+try{const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:guest.name,phone:guest.phone,note:guest.note,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;p.disabled=!acceptingOrders;p.textContent=acceptingOrders?"Place order":"Orders unavailable"}};
 $("#close").onclick=()=>$("#dlg").close();updateCheckout()}
 const guest={name:"",phone:"",note:""};
 let poll=null;
 function done(j){cart={};guest.note="";
-$("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p>Table ${table}. We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
+$("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p>We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
 $("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
 poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(s.status=="delivered"){const e=$("#st");if(e)e.textContent="Delivered. Enjoy!";clearInterval(poll)}}catch(_){}},5000)}
 $("#open").onclick=()=>{if(!acceptingOrders)return;sheet();$("#dlg").showModal();bar()};

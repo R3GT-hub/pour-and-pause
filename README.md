@@ -1,6 +1,6 @@
 # Bake n Bliss: cafe ordering app
 
-Guests scan a table QR code and order. The order appears live on your owner page.
+Guests scan the cafe QR code and order. No table number is required. The order appears live on your owner page.
 You tap **Mark delivered** so nothing is served twice. No database to install, no dependencies.
 
 ## Run it on your computer
@@ -19,7 +19,8 @@ Use any host that runs Node and offers permanent storage (Railway, Render, Fly.i
 5. Use the https address the host gives you.
 
 ## QR codes
-One per table: `https://YOUR-ADDRESS/#table-1`, `#table-2`, up to `#table-30`.
+Use one QR code pointing to `https://bake-n-bliss.up.railway.app/`.
+Older QR codes with table fragments still open the menu; the fragments are ignored.
 Paste each into any free QR generator and print it.
 
 ## Daily use
@@ -43,3 +44,6 @@ including submissions from pages already open. Carts are kept so guests can cont
 Existing orders can still be tracked and marked delivered, and the menu can still be edited.
 The setting is stored in `DATA_DIR/settings.json` and survives restarts when DATA_DIR is on a persistent volume.
 Back up this file together with `orders.json` and `menu.json`. A first deployment starts with orders open.
+
+## Orders without tables
+New orders do not store a table number. The guest page, owner dashboard and CSV export identify orders by order number and customer details. Existing saved orders remain unchanged and can still be delivered.

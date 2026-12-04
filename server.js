@@ -74,10 +74,8 @@ function makeOrder(b) {
   const name = String(b.name || "").trim().slice(0, 60);
   const phone = String(b.phone || "").replace(/[^\d+]/g, "").slice(0, 15);
   const note = String(b.note || "").trim().slice(0, 300);
-  const table = Math.floor(+b.table);
   if (!name) throw "Please enter your name.";
   if (phone.replace(/\D/g, "").length < 10) throw "Please enter a valid phone number.";
-  if (!(table >= 1 && table <= 30)) throw "Invalid table number.";
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 30) throw "Your order is empty.";
   const items = b.items.map(x => {
     const n = String(x && x.n), q = Math.floor(+(x && x.q));
@@ -89,7 +87,7 @@ function makeOrder(b) {
   const now = Date.now();
   return {
     id: crypto.randomBytes(6).toString("hex"), no: orders.filter(o => dayKey(o.ts) == dayKey(now)).length + 1,
-    ts: now, table, name, phone, items, total: items.reduce((s, i) => s + i.amt, 0), note, status: "new",
+    ts: now, name, phone, items, total: items.reduce((s, i) => s + i.amt, 0), note, status: "new",
   };
 }
 
