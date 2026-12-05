@@ -119,3 +119,31 @@ Amounts are stored as integer paise. Expenses persist separately in `DATA_DIR/ex
 The JSON APIs under `/api/expenses` require the owner session. The page presents owner sign-in if the session has expired. Duplicate retries of the same save request do not add a second entry. A failed disk write does not update the in-memory ledger. An unreadable expense file stops startup rather than silently discarding records.
 
 Deploy these changed/new files with this feature: `server.js`, `expenses.js`, `public/owner.html`, `public/expenses.html`, `package.json`, `tests/expenses.test.js`, and this README. Keep the existing `whatsapp-receipt.js` and its test. Run `npm test` to check the receipt and expense modules.
+
+Expense history displays the latest three entries within a bounded scrollable region (long entries remain capped). Scroll inside it for earlier entries. Filters, totals and CSV export still include all matching records.
+
+
+## Returning customer lifetime tags
+
+Live order cards now show a badge such as **2nd order · lifetime** or **3rd order · lifetime** for returning customers. First orders have no badge. Each order keeps its own lifetime position, even when later orders arrive. Both the normalized customer name AND phone number must match; sharing only a name or phone number does not combine customers. The dashboard customer grouping and Repeat customers figure use this same identity.
+
+Names are trimmed, repeated whitespace is collapsed, Unicode formatting is normalized, and letter case is ignored. Phone punctuation and country-code formatting are normalized, with local ten-digit numbers treated as Indian (+91). Full international numbers are retained, so different countries are not merged merely because their last ten digits match. This is matching of entered details, not proof of a customer's identity; different spellings are separate customers.
+
+All saved orders, including preparing and delivered orders across different dates, contribute to the count. On the first start, saved historical orders receive lifetime positions in chronological order. Positions persist as `customerOrderNumber` in `orders.json`. Mark delivered or Undo does not increase the count.
+
+Order entries removed from All orders are now hidden rather than physically deleted (see the next section). Their full backend records and lifetime positions remain intact. Legacy lifetime high-water counts may also be stored in `DATA_DIR/customer-history.json`; keep that file with orders and expenses in volume backups. Orders permanently deleted before these features cannot be reconstructed. An unreadable customer-history file stops startup instead of silently resetting counts.
+
+No new Railway settings or dependencies are needed. Deploy `customer-history.js`, the changed `server.js` and `public/owner.html` together. The existing `whatsapp-receipt.js` is also required. The expense tracker, WhatsApp receipts and inactive Paytm status are preserved. Run `npm test` for history matching, migration, deletion/restart and reservation rollback tests, as well as existing expense and receipt checks.
+
+
+## Clear entries from All orders, retaining backend history
+
+The **Clear list** button in the **All orders** section removes every currently displayed entry after confirmation. It follows both the date-range filter and the search input; use All time and clear the search to clear the whole list. The request takes a snapshot of the displayed order IDs, so orders arriving afterward are not accidentally included.
+
+Both **Clear list** and the individual **Delete** buttons now save `hiddenFromOrderHistoryAt` on each selected record in `DATA_DIR/orders.json`. They do not delete the underlying orders, customer contact details, items, amounts or lifetime positions. The hidden state survives restarts. This is a visual cleanup, not permanent deletion of personal data.
+
+Only the All orders table and its CSV export exclude hidden entries. Live cards remain until delivery, even if their history entries were hidden. The Customers section, earnings, product-selling quantities/revenue, repeat-customer calculations, and the expense tracker are preserved. A new order by the same customer appears normally, with its next lifetime number. Hidden historical rows do not reappear when those orders are marked delivered.
+
+Owner-only `POST /api/orders/hide` accepts the exact order IDs to hide; invalid or unknown IDs reject the whole request. Repeated requests are idempotent. Individual `DELETE /api/orders/:id` now hides that order's history entry with the same retention behavior. No broader customer-profile removal or clear-customer action was added.
+
+Deploy the changed `server.js` and `public/owner.html` plus the new `order-history.js`. Keep `customer-history.js`, `whatsapp-receipt.js` and `expenses.js` deployed as well. No new dependencies or Railway settings are needed. `npm test` includes history retention and idempotency checks.

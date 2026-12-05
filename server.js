@@ -5,8 +5,10 @@ process.env.TZ = process.env.TZ || "Asia/Kolkata";
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 
 const { createExpenseStore, ExpenseError, categories, paymentMethods } = require("./expenses");
+const { hideOrderHistory, OrderHistoryError } = require("./order-history");
+const { createCustomerHistory } = require("./customer-history");
 const { whatsappReceipt } = require("./whatsapp-receipt");
-const ownerOrder = o => ({...o, whatsappReceiptUrl:whatsappReceipt(o)});
+const ownerOrder = o => ({...o, customerId:customerHistory.customerId(o), lifetimeOrderCount:customerHistory.count(o), whatsappReceiptUrl:whatsappReceipt(o)});
 const PORT = process.env.PORT || 3000;
 const PASS = process.env.OWNER_PASSWORD;
 const DATA = process.env.DATA_DIR || path.join(__dirname, "data");
@@ -18,6 +20,8 @@ const FILE = path.join(DATA, "orders.json");
 let orders = [];
 try { orders = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 const save = () => { const t = FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(orders)); fs.renameSync(t, FILE); };
+const customerHistory = createCustomerHistory(DATA, orders);
+if (customerHistory.changed) save();
 
 // Persist ordering availability separately from orders and menu edits.
 const SETTINGS_FILE = path.join(DATA, "settings.json");
@@ -141,7 +145,9 @@ http.createServer(async (req, res) => {
       let o; try { o = makeOrder(await readBody(req)); } catch (e) { return json(res, 400, { error: typeof e == "string" ? e : "Bad request" }); }
       // Recheck after reading the body: the owner may have paused during upload.
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
-      orders.push(o); save();
+      const rollbackCustomer = customerHistory.assign(o);
+      orders.push(o);
+      try { save(); } catch (e) { orders.pop(); rollbackCustomer(); throw e; }
       return json(res, 201, { id: o.id, no: o.no });
     }
     let r = p.match(/^\/api\/orders\/([0-9a-f]{12})\/status$/);
@@ -185,17 +191,25 @@ http.createServer(async (req, res) => {
     if (p.startsWith("/api/orders")) { // everything below is owner-only
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
       if (m == "GET" && p == "/api/orders") return json(res, 200, orders.map(ownerOrder));
+      if (m === "POST" && p === "/api/orders/hide") {
+        let body;try{body=await readBody(req,200000);}catch(_){return json(res,400,{error:"Invalid order selection."});}
+        let hidden;try{hidden=hideOrderHistory(orders,body?.ids);}catch(e){if(e instanceof OrderHistoryError)return json(res,e.status,{error:e.message});throw e;}
+        const previous=orders;orders=hidden.orders;
+        try{save();}catch(e){orders=previous;throw e;}
+        return json(res,200,{ok:true,hiddenCount:hidden.hiddenCount,orders:orders.map(ownerOrder)});
+      }
       r = p.match(/^\/api\/orders\/([0-9a-f]{12})$/);
-      const o = r && orders.find(x => x.id == r[1]);
+      let o = r && orders.find(x => x.id == r[1]);
       if (!o) return json(res, 404, { error: "Not found" });
       if (m == "PATCH") {
         const s = (await readBody(req)).status;
+        o = orders.find(x => x.id == r[1]);
         if (s != "new" && s != "delivered") return json(res, 400, { error: "Bad status" });
         const changed = o.status !== s;
         o.status = s; if (changed) o.deliveredAt = s == "delivered" ? Date.now() : undefined; save();
         return json(res, 200, {...ownerOrder(o), deliveryChanged:changed});
       }
-      if (m == "DELETE") { orders = orders.filter(x => x !== o); save(); return json(res, 200, { ok: true }); }
+      if (m == "DELETE") { const hidden=hideOrderHistory(orders,[o.id]);const previous=orders;orders=hidden.orders;try {save();}catch(e){orders=previous;throw e;}return json(res,200,{ok:true}); }
     }
     json(res, 404, { error: "Not found" });
   } catch (e) { json(res, 500, { error: "Server error" }); }

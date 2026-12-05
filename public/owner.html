@@ -60,6 +60,7 @@ summary{cursor:pointer}summary:focus-visible{outline:3px solid var(--sun);outlin
 button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12px;border:2px solid #b32d22;border-radius:10px}
 .mrow{flex-wrap:wrap}.mrow>*{flex:1;min-width:130px}.mi{grid-template-columns:repeat(4,minmax(0,1fr))}.mi input{min-width:0}@media(max-width:760px){.mi{grid-template-columns:1fr 1fr}}
 .owner-expenses{display:inline-flex;align-items:center;border:1.5px solid #E8C77B;border-radius:10px;padding:8px 12px;color:#E8C77B;text-decoration:none;font-weight:700;font-size:14px}
+.returning-customer{display:inline-block;max-width:100%;margin-top:8px;padding:4px 10px;border-radius:999px;background:#E8C77B;color:#3B2A20;font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -83,7 +84,7 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
   <section><h2>Customers</h2><div class="scroll vs"><table id="cust"></table></div></section>
   <section><h2>All orders</h2>
     <div class="row"><select id="range" aria-label="Date range" style="max-width:150px"><option value="0">All time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
-    <input id="q" placeholder="Search name, phone or item" aria-label="Search" style="max-width:260px"><button class="alt" id="csv">Download CSV</button></div>
+    <input id="q" placeholder="Search name, phone or item" aria-label="Search" style="max-width:260px"><button class="alt" id="csv">Download CSV</button><button class="alt" id="clearOrderHistory">Clear list</button></div><p style="font-size:13px;color:var(--muted)">Delete and Clear list hide rows from this section. Clear list uses the filters above. Backend records and reports are retained; Live orders stay visible.</p><p id="orderHistoryNotice" role="status" hidden></p>
     <div class="scroll vs tall"><table id="orders"></table></div></section>
 </main></div>
 <dialog id="receiptDialog" aria-labelledby="receiptTitle" style="width:min(440px,calc(100% - 32px));border:1px solid #d8c4ac;border-radius:20px;padding:24px;background:#fffaf0;color:#382719">
@@ -134,18 +135,29 @@ function start(){$("#login").hidden=true;$("#app").hidden=false;load();clearInte
 async function load(){loadOrdering();try{orders=await(await api("/api/orders")).json()}catch(_){return}
 const ids=new Set(orders.filter(o=>o.status=="new").map(o=>o.id));
 if(seen){const add=[...ids].filter(i=>!seen.has(i));if(add.length){add.forEach(i=>fresh.add(i));beep()}}seen=ids;render()}
+function customerBadge(o){const n=o.customerOrderNumber;if(!Number.isSafeInteger(n)||n<2)return "";const ending=n%100>=11&&n%100<=13?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th");return `<span class="returning-customer" aria-label="Returning customer, lifetime order ${n}" title="Customer matched by name and phone number">${n}${ending} order · lifetime</span>`}
 function render(){const live=orders.filter(o=>o.status=="new").sort((a,b)=>a.ts-b.ts);
 document.title=(live.length?"("+live.length+") ":"")+"Bake n Bliss – Owner";$("#lc").textContent=live.length?"("+live.length+" waiting)":"";
-$("#live").innerHTML=live.map(o=>`<article class="oc ${fresh.has(o.id)?"fresh":""}"><div class="oh"><span style="color:var(--ink)">#${o.no}</span><span>${ago(o.ts)}</span></div><div>${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><ul>${o.items.map(x=>`<li>${x.q} × ${esc(x.n)}</li>`).join("")}</ul>${o.note?`<div class="note">Note: ${esc(o.note)}</div>`:""}<div class="of"><b>${money(o.total)}</b><button data-d="${o.id}" ${busyOrders.has(o.id)?"disabled":""}>${busyOrders.has(o.id)?"Saving…":"Mark delivered"}</button></div></article>`).join("")||'<p class="empty">No orders waiting. New orders appear here by themselves.</p>';
+$("#live").innerHTML=live.map(o=>`<article class="oc ${fresh.has(o.id)?"fresh":""}"><div class="oh"><span style="color:var(--ink)">#${o.no}</span><span>${ago(o.ts)}</span></div><div>${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>${customerBadge(o)}<ul>${o.items.map(x=>`<li>${x.q} × ${esc(x.n)}</li>`).join("")}</ul>${o.note?`<div class="note">Note: ${esc(o.note)}</div>`:""}<div class="of"><b>${money(o.total)}</b><button data-d="${o.id}" ${busyOrders.has(o.id)?"disabled":""}>${busyOrders.has(o.id)?"Saving…":"Mark delivered"}</button></div></article>`).join("")||'<p class="empty">No orders waiting. New orders appear here by themselves.</p>';
 const sum=a=>a.reduce((s,o)=>s+o.total,0),td=orders.filter(o=>dk(o.ts)==dk(Date.now())),cu=new Map();
-orders.forEach(o=>{const k=o.phone.replace(/\D/g,"").slice(-10);const c=cu.get(k)||{name:o.name,phone:o.phone,n:0,s:0,last:0};c.n++;c.s+=o.total;c.last=Math.max(c.last,o.ts);cu.set(k,c)});
-$("#kpis").innerHTML=[["Total orders",orders.length],["Total earnings",money(sum(orders))],["Average order",money(orders.length?sum(orders)/orders.length:0)],["Today’s orders",td.length],["Today’s earnings",money(sum(td))],["Awaiting delivery",live.length],["Customers",cu.size],["Repeat customers",[...cu.values()].filter(c=>c.n>1).length]].map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
+orders.forEach(o=>{const k=o.customerId||o.id;const c=cu.get(k)||{name:o.name,phone:o.phone,n:0,lifetime:0,s:0,last:0};c.n++;c.lifetime=Math.max(c.lifetime,o.lifetimeOrderCount||o.customerOrderNumber||c.n);c.s+=o.total;c.last=Math.max(c.last,o.ts);cu.set(k,c)});
+$("#kpis").innerHTML=[["Total orders",orders.length],["Total earnings",money(sum(orders))],["Average order",money(orders.length?sum(orders)/orders.length:0)],["Today’s orders",td.length],["Today’s earnings",money(sum(td))],["Awaiting delivery",live.length],["Customers",cu.size],["Repeat customers",[...cu.values()].filter(c=>c.lifetime>1).length]].map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
 earn();
 const it=new Map();orders.forEach(o=>o.items.forEach(x=>{const c=it.get(x.n)||{q:0,a:0};c.q+=x.q;c.a+=x.amt;it.set(x.n,c)}));
 $("#top").innerHTML="<tr><th>Item</th><th class='r'>Sold</th><th class='r'>Revenue</th></tr>"+([...it].sort((a,b)=>b[1].q-a[1].q).map(([n,c])=>`<tr><td>${esc(n)}</td><td class="r">${c.q}</td><td class="r">${money(c.a)}</td></tr>`).join("")||"<tr><td colspan=3>No orders yet</td></tr>");
 $("#cust").innerHTML="<tr><th>Name</th><th>Phone</th><th class='r'>Orders</th><th class='r'>Spent</th><th>Last order</th></tr>"+([...cu.values()].sort((a,b)=>b.s-a.s).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td class="r">${c.n}</td><td class="r">${money(c.s)}</td><td>${new Date(c.last).toLocaleDateString("en-IN")}</td></tr>`).join("")||"<tr><td colspan=5>No customers yet</td></tr>");
-const q=$("#q").value.toLowerCase(),vis=orders.filter(o=>inR(o)&&(!q||(o.name+o.phone+o.items.map(x=>x.n).join(" ")).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
+const vis=visibleOrderHistory();$("#clearOrderHistory").disabled=clearingOrderHistory||!vis.length;
 $("#orders").innerHTML="<tr><th>When</th><th>Order</th><th>Customer</th><th>Items</th><th class='r'>Total</th><th>Status</th><th></th></tr>"+(vis.map(o=>`<tr><td>${new Date(o.ts).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</td><td>#${o.no}</td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${o.items.map(x=>esc(x.q+" × "+x.n)).join("<br>")}${o.note?`<br><small>Note: ${esc(o.note)}</small>`:""}</td><td class="r">${money(o.total)}</td><td><span class="pill ${o.status=="new"?"p-new":"p-done"}">${o.status=="new"?"Waiting":"Delivered"}</span></td><td>${o.status=="delivered"?`<button class="alt" data-u="${o.id}">Undo</button> ${o.whatsappReceiptUrl?`<a class="receipt-link" href="${esc(o.whatsappReceiptUrl)}">WhatsApp receipt</a> `:"<small>Check customer phone number</small> "}`:""}<button class="alt" data-x="${o.id}">${arm==o.id?"Sure?":"Delete"}</button></td></tr>`).join("")||"<tr><td colspan=7>No orders found</td></tr>")}
+let clearingOrderHistory=false;
+function visibleOrderHistory(){const q=$("#q").value.trim().toLowerCase();return orders.filter(o=>!o.hiddenFromOrderHistoryAt&&inR(o)&&(!q||(o.name+" "+o.phone+" "+o.items.map(x=>x.n).join(" ")).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts)}
+async function clearOrderHistory(){
+ if(clearingOrderHistory)return;const selected=visibleOrderHistory();if(!selected.length)return;
+ if(!confirm("Clear these "+selected.length+" order entries from All orders? They will stay on the server for repeat-customer counts, earnings and product reports. Expenses and Live orders are unchanged."))return;
+ clearingOrderHistory=true;render();
+ try{const r=await api("/api/orders/hide",{method:"POST",body:JSON.stringify({ids:selected.map(o=>o.id)})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not clear the list.");orders=j.orders;arm=null;const n=$("#orderHistoryNotice");n.hidden=false;n.textContent=j.hiddenCount+" order entr"+(j.hiddenCount===1?"y":"ies")+" removed from this list. Backend history and reports are preserved.";
+ }catch(e){if(e.message!=="auth")alert(e.message==="Failed to fetch"?"Connection lost. Refreshing the list…":e.message);await load()}finally{clearingOrderHistory=false;render()}
+}
+$("#clearOrderHistory").onclick=clearOrderHistory;
 let per="week";
 function earn(){const now=new Date(),H=[...Array(16)].map((_,i)=>i+8);let B;
 if(per=="today")B=H.map(h=>({l:(h%12||12)+"",t:h==8?"8 am":h==12?"12 pm":h+" h",v:orders.filter(o=>dk(o.ts)==dk(now)&&Math.min(23,Math.max(8,new Date(o.ts).getHours()))==h).reduce((a,o)=>a+o.total,0)}));
@@ -210,9 +222,9 @@ async function setS(id,s){
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
 if(b.dataset.d)setS(b.dataset.d,"delivered");else if(b.dataset.u)setS(b.dataset.u,"new");
-else if(b.dataset.x){const id=b.dataset.x;if(arm!=id){arm=id;render();return}arm=null;orders=orders.filter(o=>o.id!=id);render();try{await api("/api/orders/"+id,{method:"DELETE"})}catch(_){load()}}});
+else if(b.dataset.x){const id=b.dataset.x;if(arm!=id){arm=id;render();return}arm=null;try{const r=await api("/api/orders/"+id,{method:"DELETE"});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not remove the entry.");await load()}catch(e){if(e.message!=="auth")alert(e.message);await load()}}});
 $("#range").onchange=render;$("#q").oninput=render;
-$("#csv").onclick=()=>{const c=v=>'"'+String(v??"").replace(/"/g,'""')+'"',rows=[["Order","Date","Name","Phone","Items","Total","Status","Note"].join(",")].concat(orders.filter(inR).map(o=>[o.no,new Date(o.ts).toLocaleString("en-IN"),o.name,o.phone,o.items.map(x=>x.q+" x "+x.n).join("; "),o.total,o.status,o.note].map(c).join(",")));
+$("#csv").onclick=()=>{const c=v=>'"'+String(v??"").replace(/"/g,'""')+'"',rows=[["Order","Date","Name","Phone","Items","Total","Status","Note"].join(",")].concat(visibleOrderHistory().map(o=>[o.no,new Date(o.ts).toLocaleString("en-IN"),o.name,o.phone,o.items.map(x=>x.q+" x "+x.n).join("; "),o.total,o.status,o.note].map(c).join(",")));
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"}));a.download="orders.csv";a.click()};
 fetch("/api/orders").then(r=>r.status==401?gate():start()).catch(gate);
 </script>
