@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>A little feedback, a little more bliss · Bake n Bliss</title><link rel="icon" href="/logo.png"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5eedd;--card:#fffbf2;--ink:#3b2a20;--muted:#7a6558;--line:#e0d2b8;--accent:#a0452a;--gold:#e8c77b}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'DM Sans',system-ui,sans-serif}main{max-width:530px;margin:35px auto;padding:0 18px 30px}.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:28px;color:var(--ink);text-decoration:none;font:800 27px 'Bricolage Grotesque',sans-serif}.brand img{width:62px;height:62px;border-radius:50%}.card{padding:28px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:0 4px 0 var(--line)}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:11px;color:var(--accent);font-weight:700}h1,h2{font-family:'Bricolage Grotesque',sans-serif;line-height:1.15}h1{font-size:31px;margin:12px 0}h2{font-size:24px}.muted{color:var(--muted)}fieldset{padding:0;margin:22px 0;border:0}legend{font-weight:700;margin-bottom:10px}.choice{display:flex;align-items:center;gap:12px;padding:15px;border:1.5px solid var(--line);border-radius:13px;margin-bottom:10px;cursor:pointer;background:var(--bg);font-weight:700}.choice.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:#f4e3c7}.choice input{accent-color:var(--accent);width:18px;height:18px;margin:0}.choice .emoji{font-size:23px;margin-right:6px}.comment-label{display:block;font-weight:700}textarea{display:block;width:100%;margin-top:8px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px;font:inherit}.count{color:var(--muted);font-size:11px;text-align:right;margin:3px 0}.button,button{display:block;width:100%;text-align:center;border:0;border-radius:12px;padding:14px;background:var(--accent);color:#fff;font:700 15px 'DM Sans',sans-serif;cursor:pointer;text-decoration:none}button:disabled{opacity:.55;cursor:wait}.error{color:#af2b22}.success-icon{font-size:44px;margin-top:12px}.saved-comment{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--line);border-radius:10px}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}a{color:var(--accent)}input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}@media(max-width:380px){.card{padding:22px}h1{font-size:28px}}
+</style>
+</head>
+<body><main>
+<a href="/" class="brand"><img src="/logo.png" alt="">Bake n Bliss</a>
+<section class="card"><div class="eyebrow">Your little moment of bliss</div><h1>How was your BnB experience?</h1><p class="muted">Loved your treats? Have a little suggestion? We’re all ears.</p><p id="order" class="muted"></p><p id="loading" role="status">Opening your feedback form…</p>
+<form id="form" hidden>
+<fieldset id="choices"><legend>Tell us how it went</legend>
+<label class="choice"><input type="radio" name="rating" value="loved" required><span><span class="emoji" aria-hidden="true">😍</span>Loved it!</span></label>
+<label class="choice"><input type="radio" name="rating" value="okay"><span><span class="emoji" aria-hidden="true">🙂</span>Okay</span></label>
+<label class="choice"><input type="radio" name="rating" value="improve"><span><span class="emoji" aria-hidden="true">💬</span>Needs improvement</span></label>
+</fieldset>
+<label class="comment-label" for="comment">Anything you’d like to share? <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="comment" rows="3" maxlength="500" placeholder="What made you smile, or what could we do better?"></textarea><p id="count" class="count">0 / 500</p><p id="formError" class="error" role="alert"></p><button id="submit">Send feedback</button>
+</form>
+<div id="thanks" hidden><div class="success-icon" aria-hidden="true">🧡</div><h2>A little feedback. A better BnB.</h2><p>Thank you for helping us make every visit a little sweeter.</p><p id="savedRating"></p><p id="savedComment" class="saved-comment" hidden></p><a class="button" href="/">Explore the BnB menu</a></div>
+<div id="unavailable" hidden><p id="loadError" class="error" role="alert"></p><button id="retry">Try again</button><p><a href="/">Back to the menu</a></p></div>
+</section><p class="footer">Your feedback goes directly to the BnB team.<br>Bake n Bliss · Moments u carry</p>
+</main><script>
+const $=s=>document.querySelector(s),token=location.pathname.split('/').filter(Boolean).pop(),labels={loved:'Loved it!',okay:'Okay',improve:'Needs improvement'};let busy=false;
+function thanks(feedback){$('#form').hidden=true;$('#thanks').hidden=false;$('#unavailable').hidden=true;$('#savedRating').textContent='Your feedback: '+(labels[feedback.rating]||'Received');$('#savedComment').hidden=!feedback.comment;$('#savedComment').textContent=feedback.comment||''}
+async function load(){
+ $('#loading').hidden=false;$('#unavailable').hidden=true;$('#form').hidden=true;
+ try{const r=await fetch('/api/feedback/'+token);const j=await r.json();if(!r.ok)throw new Error(j.error||'This feedback link could not be opened.');$('#order').textContent='For order #'+j.orderNo+' · '+new Date(j.date).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium'});if(j.feedback)thanks(j.feedback);else $('#form').hidden=false}
+ catch(e){$('#unavailable').hidden=false;$('#loadError').textContent=e.message==='Failed to fetch'?'Could not connect. Please check your connection and try again.':e.message}finally{$('#loading').hidden=true}
+}
+$('#retry').onclick=load;$('#comment').oninput=()=>{$('#count').textContent=$('#comment').value.length+' / 500'};$('#choices').onchange=()=>document.querySelectorAll('.choice').forEach(l=>l.classList.toggle('selected',l.querySelector('input').checked));
+$('#form').onsubmit=async event=>{event.preventDefault();if(busy)return;const selected=document.querySelector('input[name=rating]:checked');if(!selected)return;busy=true;$('#submit').disabled=true;$('#submit').textContent='Sending…';$('#choices').disabled=true;$('#comment').disabled=true;$('#formError').textContent='';
+ try{const r=await fetch('/api/feedback/'+token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating:selected.value,comment:$('#comment').value.trim()})});const j=await r.json();if(!r.ok){if(r.status===409){await load();return}throw new Error(j.error||'Could not send feedback.')}thanks(j.feedback)}
+ catch(e){$('#formError').textContent=e.message==='Failed to fetch'?'Your feedback wasn’t confirmed. Check your connection and try again.':e.message}finally{busy=false;$('#submit').disabled=false;$('#submit').textContent='Send feedback';$('#choices').disabled=false;$('#comment').disabled=false}
+};load();
+</script></body></html>

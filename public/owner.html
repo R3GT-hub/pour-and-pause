@@ -61,6 +61,7 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
 .mrow{flex-wrap:wrap}.mrow>*{flex:1;min-width:130px}.mi{grid-template-columns:repeat(4,minmax(0,1fr))}.mi input{min-width:0}@media(max-width:760px){.mi{grid-template-columns:1fr 1fr}}
 .owner-expenses{display:inline-flex;align-items:center;border:1.5px solid #E8C77B;border-radius:10px;padding:8px 12px;color:#E8C77B;text-decoration:none;font-weight:700;font-size:14px}
 .returning-customer{display:inline-block;max-width:100%;margin-top:8px;padding:4px 10px;border-radius:999px;background:#E8C77B;color:#3B2A20;font-size:12px;font-weight:700}
+[hidden]{display:none!important}.owner-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:12px}.owner-tabs button{background:transparent;color:var(--muted);border:1.5px solid var(--line);min-width:120px}.owner-tabs button[aria-selected="true"]{background:var(--pink);border-color:var(--pink);color:#fff}#feedbackTabCount{display:inline-block;margin-left:5px;min-width:20px;padding:1px 6px;background:var(--sun);color:#3B2A20;border-radius:99px;font-size:11px}
 </style>
 </head>
 <body>
@@ -68,6 +69,11 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
 <div id="app" hidden>
 <div class="top"><h1><img src="/logo.png" alt="">Bake n Bliss</h1><div><a href="/owner/expenses" class="owner-expenses">Expense tracker</a><button id="ordering" disabled>Checking orders…</button><button class="alt" id="snd">Turn sound on</button><button class="alt" id="out">Sign out</button></div></div>
 <main>
+  <div class="owner-tabs" role="tablist" aria-label="Owner sections">
+    <button id="dashboardTab" role="tab" type="button" aria-selected="true" aria-controls="dashboardPanel">Dashboard</button>
+    <button id="feedbackTab" role="tab" type="button" aria-selected="false" aria-controls="feedbackPanel" tabindex="-1">Feedback <span id="feedbackTabCount" aria-hidden="true" hidden></span></button>
+  </div>
+  <div id="dashboardPanel" role="tabpanel" aria-labelledby="dashboardTab">
   <p id="receiptNotice" role="status" hidden style="padding:14px;border:1px solid #d8c4ac;border-radius:12px"></p>
   <p style="color:var(--muted);font-size:13px">Mark delivered opens a WhatsApp receipt. Tap Send using the café owner’s logged-in WhatsApp account.</p>
   <p id="orderingNote" class="ordering-note" role="status" hidden></p>
@@ -81,11 +87,16 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
     <section><div class="eh"><h2>Earnings</h2><div class="seg" id="seg"><button data-p="today" aria-pressed="false">Today</button><button data-p="week" aria-pressed="true">7 days</button><button data-p="month" aria-pressed="false">Month</button></div></div><p class="etot" id="etot"></p><div class="bars" id="bars"></div></section>
     <section><h2>Top items</h2><div class="scroll vs"><table id="top"></table></div></section>
   </div>
+
   <section><h2>Customers</h2><div class="scroll vs"><table id="cust"></table></div></section>
   <section><h2>All orders</h2>
     <div class="row"><select id="range" aria-label="Date range" style="max-width:150px"><option value="0">All time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
     <input id="q" placeholder="Search name, phone or item" aria-label="Search" style="max-width:260px"><button class="alt" id="csv">Download CSV</button><button class="alt" id="clearOrderHistory">Clear list</button></div><p style="font-size:13px;color:var(--muted)">Delete and Clear list hide rows from this section. Clear list uses the filters above. Backend records and reports are retained; Live orders stay visible.</p><p id="orderHistoryNotice" role="status" hidden></p>
     <div class="scroll vs tall"><table id="orders"></table></div></section>
+  </div>
+  <div id="feedbackPanel" role="tabpanel" aria-labelledby="feedbackTab" hidden>
+  <section><h2>Customer feedback <span id="feedbackCount"></span></h2><p class="empty" style="font-size:13px">Feedback from the links in your WhatsApp receipts.</p><div id="feedbackStats" class="row"></div><div id="feedbackList" style="max-height:380px;overflow-y:auto;overscroll-behavior:contain" role="region" aria-label="Customer feedback" tabindex="0"></div></section>
+  </div>
 </main></div>
 <dialog id="receiptDialog" aria-labelledby="receiptTitle" style="width:min(440px,calc(100% - 32px));border:1px solid #d8c4ac;border-radius:20px;padding:24px;background:#fffaf0;color:#382719">
   <h2 id="receiptTitle" style="margin-top:0">Order delivered</h2>
@@ -96,6 +107,16 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
 <script>
 const $=s=>document.querySelector(s),money=n=>"₹"+Math.round(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function selectOwnerTab(name,focus=false,updateHash=true){
+ const feedback=name==="feedback";
+ for(const [key,selected] of [["dashboard",!feedback],["feedback",feedback]]){const tab=$("#"+key+"Tab");tab.setAttribute("aria-selected",String(selected));tab.tabIndex=selected?0:-1;$("#"+key+"Panel").hidden=!selected}
+ if(focus)$(feedback?"#feedbackTab":"#dashboardTab").focus();
+ if(updateHash)history.replaceState(null,"",location.pathname+location.search+(feedback?"#feedback":""));
+}
+$("#dashboardTab").onclick=()=>selectOwnerTab("dashboard");$("#feedbackTab").onclick=()=>selectOwnerTab("feedback");
+$(".owner-tabs").onkeydown=e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const name=e.key==="Home"?"dashboard":e.key==="End"?"feedback":$("#feedbackTab").getAttribute("aria-selected")==="true"?"dashboard":"feedback";selectOwnerTab(name,true)};
+window.addEventListener("hashchange",()=>selectOwnerTab(location.hash==="#feedback"?"feedback":"dashboard",false,false));
+selectOwnerTab(location.hash==="#feedback"?"feedback":"dashboard",false,false);
 let orders=[],seen=null,fresh=new Set(),arm=null,sound=false,ctx=null,timer=null;
 const api=async(u,o={})=>{const r=await fetch(u,{...o,headers:{"Content-Type":"application/json"}});if(r.status==401){gate();throw new Error("auth")}return r};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
@@ -136,7 +157,8 @@ async function load(){loadOrdering();try{orders=await(await api("/api/orders")).
 const ids=new Set(orders.filter(o=>o.status=="new").map(o=>o.id));
 if(seen){const add=[...ids].filter(i=>!seen.has(i));if(add.length){add.forEach(i=>fresh.add(i));beep()}}seen=ids;render()}
 function customerBadge(o){const n=o.customerOrderNumber;if(!Number.isSafeInteger(n)||n<2)return "";const ending=n%100>=11&&n%100<=13?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th");return `<span class="returning-customer" aria-label="Returning customer, lifetime order ${n}" title="Customer matched by phone number">${n}${ending} order · lifetime</span>`}
-function render(){const live=orders.filter(o=>o.status=="new").sort((a,b)=>a.ts-b.ts);
+function renderFeedback(){const feedbackScroll=$("#feedbackList").scrollTop;const labels={loved:"😍 Loved it!",okay:"🙂 Okay",improve:"💬 Needs improvement"};const reviews=orders.filter(o=>o.feedback&&Object.hasOwn(labels,o.feedback.rating)).sort((a,b)=>b.feedback.submittedAt-a.feedback.submittedAt);$("#feedbackTabCount").hidden=!reviews.length;$("#feedbackTabCount").textContent=reviews.length;$("#feedbackCount").textContent=reviews.length?"("+reviews.length+")":"";$("#feedbackStats").innerHTML=Object.entries(labels).map(([rating,label])=>`<span class="returning-customer">${label}: ${reviews.filter(o=>o.feedback.rating===rating).length}</span>`).join("");$("#feedbackList").innerHTML=reviews.map(o=>`<article style="border-top:1px solid var(--line);padding:12px 0"><b>${labels[o.feedback.rating]}</b><div style="font-size:13px;color:var(--muted)">${esc(o.name)} · Order #${o.no} · ${esc(new Date(o.feedback.submittedAt).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</div>${o.feedback.comment?`<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0">${esc(o.feedback.comment)}</p>`:""}</article>`).join("")||'<p class="empty">No feedback yet. The next WhatsApp receipt will include a feedback link.</p>';$("#feedbackList").scrollTop=feedbackScroll}
+function render(){renderFeedback();const live=orders.filter(o=>o.status=="new").sort((a,b)=>a.ts-b.ts);
 document.title=(live.length?"("+live.length+") ":"")+"Bake n Bliss – Owner";$("#lc").textContent=live.length?"("+live.length+" waiting)":"";
 $("#live").innerHTML=live.map(o=>`<article class="oc ${fresh.has(o.id)?"fresh":""}"><div class="oh"><span style="color:var(--ink)">#${o.no}</span><span>${ago(o.ts)}</span></div><div>${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>${customerBadge(o)}<ul>${o.items.map(x=>`<li>${x.q} × ${esc(x.n)}</li>`).join("")}</ul>${o.note?`<div class="note">Note: ${esc(o.note)}</div>`:""}<div class="of"><b>${money(o.total)}</b><button data-d="${o.id}" ${busyOrders.has(o.id)?"disabled":""}>${busyOrders.has(o.id)?"Saving…":"Mark delivered"}</button></div></article>`).join("")||'<p class="empty">No orders waiting. New orders appear here by themselves.</p>';
 const sum=a=>a.reduce((s,o)=>s+o.total,0),td=orders.filter(o=>dk(o.ts)==dk(Date.now())),cu=new Map();

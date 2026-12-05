@@ -6,6 +6,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), crypto
 
 const { createExpenseStore, ExpenseError, categories, paymentMethods } = require("./expenses");
 const { hideOrderHistory, OrderHistoryError } = require("./order-history");
+const { FeedbackError, ensureFeedbackToken, feedbackUrl, submitFeedback } = require("./feedback");
 const { createCustomerHistory } = require("./customer-history");
 const { whatsappReceipt } = require("./whatsapp-receipt");
 const ownerOrder = o => ({...o, customerId:customerHistory.customerId(o), lifetimeOrderCount:customerHistory.count(o), whatsappReceiptUrl:whatsappReceipt(o)});
@@ -21,7 +22,11 @@ let orders = [];
 try { orders = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 const save = () => { const t = FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(orders)); fs.renameSync(t, FILE); };
 const customerHistory = createCustomerHistory(DATA, orders);
-if (customerHistory.changed) save();
+let feedbackTokensChanged=false;
+for(const order of orders)if(ensureFeedbackToken(order))feedbackTokensChanged=true;
+if(customerHistory.changed||feedbackTokensChanged)save();
+// Check an explicitly configured public origin before serving receipt links.
+feedbackUrl({feedbackToken:"0".repeat(64)});
 
 // Persist ordering availability separately from orders and menu edits.
 const SETTINGS_FILE = path.join(DATA, "settings.json");
@@ -97,6 +102,7 @@ function makeOrder(b) {
   });
   const now = Date.now();
   return {
+    feedbackToken:crypto.randomBytes(32).toString("hex"),
     id: crypto.randomBytes(6).toString("hex"), no: orders.filter(o => dayKey(o.ts) == dayKey(now)).length + 1,
     ts: now, name, phone, items, total: items.reduce((s, i) => s + i.amt, 0), note, status: "new",
   };
@@ -113,6 +119,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x"), p = url.pathname, m = req.method;
   try {
     if (m == "GET" && ["/", "/bakery", "/beverages", "/bakery/", "/beverages/"].includes(p)) return page(res, "index.html");
+    if(m==="GET"&&/^\/feedback\/[a-f0-9]{64}$/.test(p))return page(res,"feedback.html");
     if (m == "GET" && p == "/owner") return page(res, "owner.html");
     if (m == "GET" && ["/owner/expenses", "/owner/expenses/"].includes(p)) return page(res, "expenses.html");
     if (m == "GET" && p == "/menu-qr.png") {
@@ -152,6 +159,23 @@ http.createServer(async (req, res) => {
     }
     let r = p.match(/^\/api\/orders\/([0-9a-f]{12})\/status$/);
     if (m == "GET" && r) { const o = orders.find(x => x.id == r[1]); return o ? json(res, 200, { status: o.status }) : json(res, 404, { error: "Not found" }); }
+
+    const feedbackMatch=p.match(/^\/api\/feedback\/([a-f0-9]{64})$/);
+    if(feedbackMatch&&["GET","POST"].includes(m)){
+      let body;
+      if(m==="POST"){
+        if(limited("feedback:"+feedbackMatch[1],8,600e3)||limited("feedback-ip:"+ipOf(req),120,600e3))return json(res,429,{error:"Too many attempts. Please try again later."});
+        try{body=await readBody(req,10000);}catch(_){return json(res,400,{error:"Invalid feedback request."});}
+      }
+      const order=orders.find(o=>o.feedbackToken===feedbackMatch[1]);
+      if(!order)return json(res,404,{error:"This feedback link is unavailable."});
+      if(order.status!=="delivered")return json(res,409,{error:"Feedback is available after your order is delivered."});
+      if(m==="GET")return json(res,200,{orderNo:order.no,date:order.ts,feedback:order.feedback||null});
+      let feedback;try{feedback=submitFeedback(order,body);}catch(e){if(e instanceof FeedbackError)return json(res,e.status,{error:e.message});throw e;}
+      const previous=orders;orders=orders.map(o=>o.id===order.id?{...o,feedback}:o);
+      try{save();}catch(e){orders=previous;throw e;}
+      return json(res,200,{ok:true,feedback});
+    }
 
     if (m == "POST" && p == "/api/login") {
       if (limited("l" + ipOf(req), 8, 600e3)) return json(res, 429, { error: "Too many attempts. Try again later." });

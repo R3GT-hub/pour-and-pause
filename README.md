@@ -147,3 +147,24 @@ Only the All orders table and its CSV export exclude hidden entries. Live cards 
 Owner-only `POST /api/orders/hide` accepts the exact order IDs to hide; invalid or unknown IDs reject the whole request. Repeated requests are idempotent. Individual `DELETE /api/orders/:id` now hides that order's history entry with the same retention behavior. No broader customer-profile removal or clear-customer action was added.
 
 Deploy the changed `server.js` and `public/owner.html` plus the new `order-history.js`. Keep `customer-history.js`, `whatsapp-receipt.js` and `expenses.js` deployed as well. No new dependencies or Railway settings are needed. `npm test` includes history retention and idempotency checks.
+
+
+## Feedback links in WhatsApp receipts
+
+Each WhatsApp receipt now ends with a BnB feedback invitation and a private link. The owner still opens the receipt in their own WhatsApp account and taps Send. Built-in WhatsApp reply buttons need the WhatsApp Business API; this implementation uses the existing website and needs no WhatsApp API account.
+
+The link opens a branded mobile-friendly page with **Loved it!**, **Okay** and **Needs improvement**, plus an optional comment of up to 500 characters. Customers do not sign in. They choose an option and tap **Send feedback**. Merely opening a link (including link previews) does not submit anything.
+
+The owner dashboard has a dedicated **Feedback** tab with counts for each choice, customer/order references, comments and submission times. The **Dashboard** tab keeps live orders, reports, menu and customer history together. Feedback is stored on the underlying order in `DATA_DIR/orders.json`; clearing an entry from All orders does not remove its feedback. The feedback list has a bounded height with scrolling.
+
+Every new and retained order receives a random 256-bit feedback token, saved persistently. Existing orders receive tokens on startup without changing order values or lifetime positions. The token grants access to that order's feedback form, so anyone holding a forwarded link can use it; this is not phone ownership verification. Feedback is accepted only for delivered orders. One response is allowed per order. Identical retries return the existing response; different submissions cannot overwrite it.
+
+Public `GET /api/feedback/:token` returns only the order number, order date and any feedback previously submitted through that same link. It does not return customer contact details or order items. `POST /api/feedback/:token` validates the selection/comment, rate-limits attempts and saves atomically. Owner records remain protected by the existing login. Invalid links show an unavailable message, and unconfirmed sends retain the selected choice/comment for retry.
+
+The default public link origin is `https://bake-n-bliss.up.railway.app`. If the app moves to a different domain, set optional Railway variable `SITE_URL` to its HTTPS origin (for example `https://cafe.example.com`, without a path). Local development also supports `http://localhost:PORT` or `http://127.0.0.1:PORT`. No new variable is needed for the existing hosted site.
+
+Deploy these updated/new files together: `server.js`, `whatsapp-receipt.js`, `feedback.js`, `public/owner.html`, `public/feedback.html`, `tests/feedback.test.js`, and this README. Keep all current customer-history, order-history and expense files. `npm test` covers token persistence, feedback validation, retry behavior and receipt link formatting alongside the existing checks.
+
+Reference: [Meta WhatsApp reply-button API](https://www.postman.com/meta/whatsapp-business-platform/request/ne00kt6/send-reply-button).
+
+The owner Feedback tab supports keyboard arrow navigation, remains selected when its `#feedback` URL is reloaded, and keeps updating with the existing owner polling. Its badge shows the number of responses, and its list scrolls without increasing the dashboard page length indefinitely.
