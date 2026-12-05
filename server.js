@@ -4,6 +4,7 @@
 process.env.TZ = process.env.TZ || "Asia/Kolkata";
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 
+const { createExpenseStore, ExpenseError, categories, paymentMethods } = require("./expenses");
 const { whatsappReceipt } = require("./whatsapp-receipt");
 const ownerOrder = o => ({...o, whatsappReceiptUrl:whatsappReceipt(o)});
 const PORT = process.env.PORT || 3000;
@@ -12,6 +13,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, "data");
 if (!PASS || PASS.length < 8) { console.error("Set OWNER_PASSWORD (at least 8 characters)."); process.exit(1); }
 
 fs.mkdirSync(DATA, { recursive: true });
+const expenseStore = createExpenseStore(DATA);
 const FILE = path.join(DATA, "orders.json");
 let orders = [];
 try { orders = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
@@ -108,6 +110,7 @@ http.createServer(async (req, res) => {
   try {
     if (m == "GET" && ["/", "/bakery", "/beverages", "/bakery/", "/beverages/"].includes(p)) return page(res, "index.html");
     if (m == "GET" && p == "/owner") return page(res, "owner.html");
+    if (m == "GET" && ["/owner/expenses", "/owner/expenses/"].includes(p)) return page(res, "expenses.html");
     if (m == "GET" && p == "/menu-qr.png") {
       res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" });
       return fs.createReadStream(path.join(__dirname, "public", "menu-qr.png")).pipe(res);
@@ -161,6 +164,23 @@ http.createServer(async (req, res) => {
       const t = MENU_FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(clean)); fs.renameSync(t, MENU_FILE);
       MENU = clean; ITEM = itemMap();
       return json(res, 200, MENU);
+    }
+    if (p === "/api/expenses" || p.startsWith("/api/expenses/")) {
+      if (!authed(req)) return json(res, 401, {error:"Not signed in."});
+      try {
+        if (p === "/api/expenses" && m === "GET") return json(res, 200, {expenses:expenseStore.list(),categories,paymentMethods});
+        if (p === "/api/expenses" && m === "POST") {
+          let b; try { b=await readBody(req); } catch (_) { return json(res,400,{error:"Invalid expense request."}); }
+          const {requestId,...entry}=expenseStore.add(b); return json(res,201,entry);
+        }
+        const match=p.match(/^\/api\/expenses\/([0-9a-f]{24})$/);
+        if (match && ["PATCH","DELETE"].includes(m)) {
+          let b; try { b=await readBody(req); } catch (_) { return json(res,400,{error:"Invalid expense request."}); }
+          if (m === "DELETE") { expenseStore.remove(match[1],b.revision); return json(res,200,{ok:true}); }
+          const {requestId,...entry}=expenseStore.update(match[1],b); return json(res,200,entry);
+        }
+        return json(res,404,{error:"Not found"});
+      } catch (e) { if (e instanceof ExpenseError) return json(res,e.status,{error:e.message}); throw e; }
     }
     if (p.startsWith("/api/orders")) { // everything below is owner-only
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });

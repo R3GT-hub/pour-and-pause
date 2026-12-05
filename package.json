@@ -5,7 +5,7 @@
   "description": "Cafe ordering app: guests order by QR, owner sees live orders and marks them delivered",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/whatsapp-receipt.test.js"
+    "test": "node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=18"

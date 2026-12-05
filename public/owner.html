@@ -59,12 +59,13 @@ summary{cursor:pointer}summary:focus-visible{outline:3px solid var(--sun);outlin
 .top div{flex-wrap:wrap}#ordering{background:#b32d22}#ordering.resume{background:#167242}
 button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12px;border:2px solid #b32d22;border-radius:10px}
 .mrow{flex-wrap:wrap}.mrow>*{flex:1;min-width:130px}.mi{grid-template-columns:repeat(4,minmax(0,1fr))}.mi input{min-width:0}@media(max-width:760px){.mi{grid-template-columns:1fr 1fr}}
+.owner-expenses{display:inline-flex;align-items:center;border:1.5px solid #E8C77B;border-radius:10px;padding:8px 12px;color:#E8C77B;text-decoration:none;font-weight:700;font-size:14px}
 </style>
 </head>
 <body>
 <div id="login" hidden><h2>Owner sign in</h2><form id="lf"><input type="password" id="pw" placeholder="Password" autocomplete="current-password" aria-label="Password"><button style="width:100%">Sign in</button></form><p class="err" id="lerr" role="alert"></p></div>
 <div id="app" hidden>
-<div class="top"><h1><img src="/logo.png" alt="">Bake n Bliss</h1><div><button id="ordering" disabled>Checking orders…</button><button class="alt" id="snd">Turn sound on</button><button class="alt" id="out">Sign out</button></div></div>
+<div class="top"><h1><img src="/logo.png" alt="">Bake n Bliss</h1><div><a href="/owner/expenses" class="owner-expenses">Expense tracker</a><button id="ordering" disabled>Checking orders…</button><button class="alt" id="snd">Turn sound on</button><button class="alt" id="out">Sign out</button></div></div>
 <main>
   <p id="receiptNotice" role="status" hidden style="padding:14px;border:1px solid #d8c4ac;border-radius:12px"></p>
   <p style="color:var(--muted);font-size:13px">Mark delivered opens a WhatsApp receipt. Tap Send using the café owner’s logged-in WhatsApp account.</p>
@@ -85,6 +86,12 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
     <input id="q" placeholder="Search name, phone or item" aria-label="Search" style="max-width:260px"><button class="alt" id="csv">Download CSV</button></div>
     <div class="scroll vs tall"><table id="orders"></table></div></section>
 </main></div>
+<dialog id="receiptDialog" aria-labelledby="receiptTitle" style="width:min(440px,calc(100% - 32px));border:1px solid #d8c4ac;border-radius:20px;padding:24px;background:#fffaf0;color:#382719">
+  <h2 id="receiptTitle" style="margin-top:0">Order delivered</h2>
+  <p id="receiptHelp"></p>
+  <a id="receiptOpen" hidden style="padding:14px;border-radius:12px;background:#128c47;color:white;text-align:center;text-decoration:none;font-weight:bold">Open WhatsApp</a>
+  <button class="alt" id="receiptClose" style="margin-top:12px;width:100%">Back to orders</button>
+</dialog>
 <script>
 const $=s=>document.querySelector(s),money=n=>"₹"+Math.round(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -92,7 +99,7 @@ let orders=[],seen=null,fresh=new Set(),arm=null,sound=false,ctx=null,timer=null
 const api=async(u,o={})=>{const r=await fetch(u,{...o,headers:{"Content-Type":"application/json"}});if(r.status==401){gate();throw new Error("auth")}return r};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":Math.floor(m/60)+" h ago"};
-function gate(){$("#receiptNotice").hidden=true;clearInterval(timer);$("#app").hidden=true;$("#login").hidden=false}
+function gate(){if($("#receiptDialog").open)$("#receiptDialog").close();$("#receiptNotice").hidden=true;clearInterval(timer);$("#app").hidden=true;$("#login").hidden=false}
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#pw").value})});
 if(r.ok){$("#pw").value="";start()}else $("#lerr").textContent=(await r.json()).error||"Could not sign in."};
 $("#out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});seen=null;draft=null;gate()};
@@ -138,7 +145,7 @@ const it=new Map();orders.forEach(o=>o.items.forEach(x=>{const c=it.get(x.n)||{q
 $("#top").innerHTML="<tr><th>Item</th><th class='r'>Sold</th><th class='r'>Revenue</th></tr>"+([...it].sort((a,b)=>b[1].q-a[1].q).map(([n,c])=>`<tr><td>${esc(n)}</td><td class="r">${c.q}</td><td class="r">${money(c.a)}</td></tr>`).join("")||"<tr><td colspan=3>No orders yet</td></tr>");
 $("#cust").innerHTML="<tr><th>Name</th><th>Phone</th><th class='r'>Orders</th><th class='r'>Spent</th><th>Last order</th></tr>"+([...cu.values()].sort((a,b)=>b.s-a.s).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td class="r">${c.n}</td><td class="r">${money(c.s)}</td><td>${new Date(c.last).toLocaleDateString("en-IN")}</td></tr>`).join("")||"<tr><td colspan=5>No customers yet</td></tr>");
 const q=$("#q").value.toLowerCase(),vis=orders.filter(o=>inR(o)&&(!q||(o.name+o.phone+o.items.map(x=>x.n).join(" ")).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
-$("#orders").innerHTML="<tr><th>When</th><th>Order</th><th>Customer</th><th>Items</th><th class='r'>Total</th><th>Status</th><th></th></tr>"+(vis.map(o=>`<tr><td>${new Date(o.ts).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</td><td>#${o.no}</td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${o.items.map(x=>esc(x.q+" × "+x.n)).join("<br>")}${o.note?`<br><small>Note: ${esc(o.note)}</small>`:""}</td><td class="r">${money(o.total)}</td><td><span class="pill ${o.status=="new"?"p-new":"p-done"}">${o.status=="new"?"Waiting":"Delivered"}</span></td><td>${o.status=="delivered"?`<button class="alt" data-u="${o.id}">Undo</button> ${o.whatsappReceiptUrl?`<a class="receipt-link" href="${esc(o.whatsappReceiptUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp receipt</a> `:"<small>Check customer phone number</small> "}`:""}<button class="alt" data-x="${o.id}">${arm==o.id?"Sure?":"Delete"}</button></td></tr>`).join("")||"<tr><td colspan=7>No orders found</td></tr>")}
+$("#orders").innerHTML="<tr><th>When</th><th>Order</th><th>Customer</th><th>Items</th><th class='r'>Total</th><th>Status</th><th></th></tr>"+(vis.map(o=>`<tr><td>${new Date(o.ts).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</td><td>#${o.no}</td><td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td>${o.items.map(x=>esc(x.q+" × "+x.n)).join("<br>")}${o.note?`<br><small>Note: ${esc(o.note)}</small>`:""}</td><td class="r">${money(o.total)}</td><td><span class="pill ${o.status=="new"?"p-new":"p-done"}">${o.status=="new"?"Waiting":"Delivered"}</span></td><td>${o.status=="delivered"?`<button class="alt" data-u="${o.id}">Undo</button> ${o.whatsappReceiptUrl?`<a class="receipt-link" href="${esc(o.whatsappReceiptUrl)}">WhatsApp receipt</a> `:"<small>Check customer phone number</small> "}`:""}<button class="alt" data-x="${o.id}">${arm==o.id?"Sure?":"Delete"}</button></td></tr>`).join("")||"<tr><td colspan=7>No orders found</td></tr>")}
 let per="week";
 function earn(){const now=new Date(),H=[...Array(16)].map((_,i)=>i+8);let B;
 if(per=="today")B=H.map(h=>({l:(h%12||12)+"",t:h==8?"8 am":h==12?"12 pm":h+" h",v:orders.filter(o=>dk(o.ts)==dk(now)&&Math.min(23,Math.max(8,new Date(o.ts).getHours()))==h).reduce((a,o)=>a+o.total,0)}));
@@ -179,16 +186,27 @@ $("#md").addEventListener("toggle",()=>{if($("#md").open&&!draft)loadMenu()});
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 function inR(o){const d=+$("#range").value;if(!d)return true;const f=new Date();f.setHours(0,0,0,0);f.setDate(f.getDate()-(d-1));return o.ts>=f.getTime()}
 const busyOrders=new Set();
-function receiptNotice(o,opened){const n=$("#receiptNotice");n.hidden=false;n.replaceChildren();const label=document.createElement("span");label.textContent=o.whatsappReceiptUrl?(opened?"Order delivered. WhatsApp receipt opened—tap Send from the owner’s WhatsApp account. ":"Order delivered. Open the receipt in WhatsApp and tap Send. "):"Order delivered. Check the customer’s phone number before sending a receipt.";n.append(label);if(o.whatsappReceiptUrl){const a=document.createElement("a");a.href=o.whatsappReceiptUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open WhatsApp receipt";n.append(a)}}
+function receiptDialog(title,message,url){
+ const d=$("#receiptDialog"),a=$("#receiptOpen");$("#receiptTitle").textContent=title;$("#receiptHelp").textContent=message;a.hidden=!url;
+ if(url){a.href=url;a.style.display="block"}else{a.removeAttribute("href");a.style.display="none"}
+ if(!d.open)d.showModal();
+}
+$("#receiptClose").onclick=()=>$("#receiptDialog").close();
+function receiptNotice(o,opened){
+ const n=$("#receiptNotice");n.hidden=false;n.replaceChildren();const label=document.createElement("span");
+ label.textContent=o.whatsappReceiptUrl?"Order delivered. Open the receipt in WhatsApp and tap Send. ":"Order delivered. Check the customer’s phone number before sending a receipt.";n.append(label);
+ if(o.whatsappReceiptUrl){const a=document.createElement("a");a.href=o.whatsappReceiptUrl;a.textContent="Open WhatsApp receipt";n.append(a)}
+ receiptDialog("Order #"+o.no+" delivered",o.whatsappReceiptUrl?"Tap Open WhatsApp below if the chat did not open. Check that you’re using the owner’s WhatsApp account, then tap Send.":"A WhatsApp receipt could not be prepared for this customer’s phone number. The order is marked delivered.",o.whatsappReceiptUrl);
+}
 async function setS(id,s){
  if(busyOrders.has(id))return;const current=orders.find(o=>o.id===id);if(!current)return;
  // Reserve the tab during the click so browsers can allow it; navigate only after server confirmation.
  const needsReceipt=s==="delivered"&&current.status!=="delivered";let tab=null;
- if(needsReceipt){try{tab=window.open("about:blank","_blank");if(tab){tab.opener=null;tab.document.body.textContent="Saving delivery before opening WhatsApp…"}}catch(_){if(tab)tab.close();tab=null}}
+ if(needsReceipt){receiptDialog("Saving delivery…","Please wait while the order is marked delivered.",null);try{tab=window.open("about:blank","_blank");if(tab){tab.opener=null;tab.document.body.textContent="Saving delivery before opening WhatsApp…"}}catch(_){if(tab)tab.close();tab=null}}
  busyOrders.add(id);render();
  try{const r=await api("/api/orders/"+id,{method:"PATCH",body:JSON.stringify({status:s})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not update the order.");orders=orders.map(o=>o.id===id?j:o);fresh.delete(id);render();
  if(needsReceipt){let opened=false;if(j.deliveryChanged&&j.whatsappReceiptUrl&&tab&&!tab.closed){try{tab.location.replace(j.whatsappReceiptUrl);opened=true}catch(_){tab.close()}}else if(tab)tab.close();receiptNotice(j,opened)}
- }catch(e){if(tab&&!tab.closed)tab.close();if(e.message!=="auth")alert(e.message==="Failed to fetch"?"Connection lost. Checking the order status…":e.message);await load()}finally{busyOrders.delete(id);render()}
+ }catch(e){if(tab&&!tab.closed)tab.close();if(needsReceipt)receiptDialog("Delivery could not be confirmed","Please check the order status and try again. No WhatsApp receipt was opened.",null);if(e.message!=="auth")alert(e.message==="Failed to fetch"?"Connection lost. Checking the order status…":e.message);await load()}finally{busyOrders.delete(id);render()}
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
 if(b.dataset.d)setS(b.dataset.d,"delivered");else if(b.dataset.u)setS(b.dataset.u,"new");

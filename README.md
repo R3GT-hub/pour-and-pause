@@ -92,3 +92,30 @@ If the browser blocks the new tab or WhatsApp does not open, use **Open WhatsApp
 The email receipt feature remains removed and Paytm remains inactive. No new Railway variables or dependencies are needed. Run `npm test` for receipt formatting and phone normalization checks.
 
 Reference: [WhatsApp click to chat](https://faq.whatsapp.com/5913398998672934/).
+
+
+### WhatsApp opening fallback
+
+Mark delivered now shows a centered receipt dialog as well as attempting to open WhatsApp. If no chat appears, tap **Open WhatsApp** in that dialog. This is a direct link in the current tab, so it does not depend on a browser allowing another popup after the server request. Tap **Back to orders** to close the dialog. The receipt link in All orders also opens directly. After deploying this update, reload the owner page to load the new code.
+
+
+## Owner expense tracker
+
+Open **Expense tracker** in the owner dashboard, or visit `/owner/expenses`. It opens a separate page using the same owner login. No additional account or Railway variable is needed.
+
+Each expense records:
+
+- Your name and an expense name (required).
+- Amount in INR, expense date, category and payment method (required).
+- Vendor / paid to, bill or transaction reference, and notes (optional).
+- Creation and last-update timestamps, stored automatically.
+
+Names are entered by the person recording the expense; the existing shared owner password does not identify individual staff members. Anyone with owner access can review, add, edit or delete expenses. Deletion asks for confirmation. Stale edits and deletions are rejected if another owner has changed the same entry in the meantime.
+
+The page shows today's expenses, this month's expenses, and a total for the currently filtered history. Search by expense, person, vendor, reference or notes; filter by date range, category and person. Category totals and CSV exports use the filtered view. The page refreshes the list every 30 seconds while visible, with a manual Refresh button available too.
+
+Amounts are stored as integer paise. Expenses persist separately in `DATA_DIR/expenses.json`, using the same existing Railway persistent volume as orders. Keep this file in your backups, and continue running one app process/replica with that volume. Expense totals are shown on the expense page; the existing order earnings totals are unchanged.
+
+The JSON APIs under `/api/expenses` require the owner session. The page presents owner sign-in if the session has expired. Duplicate retries of the same save request do not add a second entry. A failed disk write does not update the in-memory ledger. An unreadable expense file stops startup rather than silently discarding records.
+
+Deploy these changed/new files with this feature: `server.js`, `expenses.js`, `public/owner.html`, `public/expenses.html`, `package.json`, `tests/expenses.test.js`, and this README. Keep the existing `whatsapp-receipt.js` and its test. Run `npm test` to check the receipt and expense modules.
