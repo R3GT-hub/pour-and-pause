@@ -8,7 +8,8 @@ const { createExpenseStore, ExpenseError, categories, paymentMethods } = require
 const { hideOrderHistory, OrderHistoryError } = require("./order-history");
 const { OrderStatusError, transitionOrder } = require("./order-status");
 const { FeedbackError, ensureFeedbackToken, feedbackUrl, submitFeedback } = require("./feedback");
-const { createCustomerHistory } = require("./customer-history");
+const { createCustomerHistory, customerKey } = require("./customer-history");
+const { OrderEntryError, orderDetails, editOrder } = require("./order-entry");
 const { whatsappReceipt } = require("./whatsapp-receipt");
 const ownerOrder = o => ({...o, customerId:customerHistory.customerId(o), lifetimeOrderCount:customerHistory.count(o), whatsappReceiptUrl:whatsappReceipt(o)});
 const PORT = process.env.PORT || 3000;
@@ -87,25 +88,12 @@ const authed = req => (sessions.get(cookies(req).sid) || 0) > Date.now();
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
 
 function makeOrder(b) {
-  const name = String(b.name || "").trim().slice(0, 60);
-  const phone = String(b.phone || "").replace(/[^\d+]/g, "").slice(0, 15);
-  const note = String(b.note || "").trim().slice(0, 300);
-  if (!name) throw "Please enter your name.";
-  if (phone.replace(/\D/g, "").length < 10) throw "Please enter a valid phone number.";
-  if (!Array.isArray(b.items) || !b.items.length || b.items.length > 30) throw "Your order is empty.";
-  const items = b.items.map(x => {
-    const n = String(x && x.n), q = Math.floor(+(x && x.q));
-    const it = ITEM.get(n);
-    if (!it || !(q >= 1 && q <= 20)) throw "An item in your order is not available.";
-    if (it[2] === null) throw n + " is not available to order yet.";
-    if (it[5]) throw n + " is sold out right now. Please remove it from your order.";
-    return { n, q, amt: it[2] * q };
-  });
+  const {name,phone,note,items,total}=orderDetails(b,ITEM);
   const now = Date.now();
   return {
     feedbackToken:crypto.randomBytes(32).toString("hex"),
     id: crypto.randomBytes(6).toString("hex"), no: orders.filter(o => dayKey(o.ts) == dayKey(now)).length + 1,
-    ts: now, name, phone, items, total: items.reduce((s, i) => s + i.amt, 0), note, status: "new",
+    ts: now, name, phone, items, total, note, status: "new", revision:1,
   };
 }
 
@@ -150,7 +138,7 @@ http.createServer(async (req, res) => {
     if (m == "POST" && p == "/api/orders") {
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       if (limited("o" + ipOf(req), 6, 600e3)) return json(res, 429, { error: "Too many orders. Please ask a staff member." });
-      let o; try { o = makeOrder(await readBody(req)); } catch (e) { return json(res, 400, { error: typeof e == "string" ? e : "Bad request" }); }
+      let o; try { o = makeOrder(await readBody(req)); } catch (e) { return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
       // Recheck after reading the body: the owner may have paused during upload.
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       const rollbackCustomer = customerHistory.assign(o);
@@ -216,6 +204,26 @@ http.createServer(async (req, res) => {
     if (p.startsWith("/api/orders")) { // everything below is owner-only
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
       if (m == "GET" && p == "/api/orders") return json(res, 200, orders.map(ownerOrder));
+      if(m==="POST"&&p==="/api/orders/manual"){
+        let body;try{body=await readBody(req);}catch(_){return json(res,400,{error:"Invalid order."});}
+        if(!body||typeof body!=="object"||Array.isArray(body)||!/^[a-f0-9-]{36}$/.test(body.requestId||""))return json(res,400,{error:"A request ID is required."});
+        const fingerprint=crypto.createHash("sha256").update(JSON.stringify({name:body.name,phone:body.phone,note:body.note,items:body.items})).digest("hex");
+        const retry=orders.find(o=>o.ownerRequestId===body.requestId);if(retry){if(retry.ownerRequestFingerprint!==fingerprint)return json(res,409,{error:"This request was already saved with different details. Close the form and check Live orders before adding another order."});return json(res,200,ownerOrder(retry));}
+        let order;try{order=makeOrder(body);}catch(e){if(e instanceof OrderEntryError)return json(res,e.status,{error:e.message});throw e;}
+        order.source="owner";order.ownerRequestId=body.requestId;order.ownerRequestFingerprint=fingerprint;
+        const undo=customerHistory.assign(order);orders.push(order);try{save();}catch(e){orders.pop();undo();throw e;}
+        return json(res,201,ownerOrder(order));
+      }
+      const editMatch=p.match(/^\/api\/orders\/([a-f0-9]{12})\/details$/);
+      if(m==="PUT"&&editMatch){
+        let body;try{body=await readBody(req);}catch(_){return json(res,400,{error:"Invalid order."});}
+        const order=orders.find(o=>o.id===editMatch[1]);if(!order)return json(res,404,{error:"Order not found."});
+        let next;try{next=editOrder(order,body,ITEM);}catch(e){if(e instanceof OrderEntryError)return json(res,e.status,{error:e.message});throw e;}
+        let undo=()=>{};
+        if(customerKey(next)!==customerKey(order)){customerHistory.preserve();undo=customerHistory.assign(next);}
+        const previous=orders;orders=orders.map(o=>o.id===order.id?next:o);try{save();}catch(e){orders=previous;undo();throw e;}
+        return json(res,200,ownerOrder(next));
+      }
       if (m === "POST" && p === "/api/orders/hide") {
         let body;try{body=await readBody(req,200000);}catch(_){return json(res,400,{error:"Invalid order selection."});}
         let hidden;try{hidden=hideOrderHistory(orders,body?.ids);}catch(e){if(e instanceof OrderHistoryError)return json(res,e.status,{error:e.message});throw e;}
@@ -229,6 +237,7 @@ http.createServer(async (req, res) => {
       if (m == "PATCH") {
         const body=await readBody(req);
         o=orders.find(x=>x.id===r[1]);
+        if(body.revision!==undefined&&body.revision!==(o.revision||1))return json(res,409,{error:"This order changed. Review the updated live order and try again."});
         let updated;try{updated=transitionOrder(o,body);}catch(e){if(e instanceof OrderStatusError)return json(res,e.status,{error:e.message});throw e;}
         if(updated.changed){const previous=orders;orders=orders.map(x=>x.id===o.id?updated.order:x);try{save();}catch(e){orders=previous;throw e;}}
         return json(res,200,{...ownerOrder(updated.order),statusChanged:updated.changed,deliveryChanged:updated.changed});

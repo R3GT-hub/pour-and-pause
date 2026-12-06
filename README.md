@@ -171,3 +171,45 @@ Deploy these updated/new files together: `server.js`, `whatsapp-receipt.js`, `fe
 Reference: [Meta WhatsApp reply-button API](https://www.postman.com/meta/whatsapp-business-platform/request/ne00kt6/send-reply-button).
 
 The owner Feedback tab supports keyboard arrow navigation, remains selected when its `#feedback` URL is reloaded, and keeps updating with the existing owner polling. Its badge shows the number of responses, and its list scrolls without increasing the dashboard page length indefinitely.
+
+
+## Cancel a live order
+
+Preparing and Ready cards have a **Cancel order** button. Confirming removes the order from Live orders and marks it **Cancelled** in All orders. The customer’s tracking screen also shows Cancelled. No WhatsApp draft opens, and no payment is marked received. Dismissing confirmation or a failed save leaves the live order unchanged.
+
+Cancellation is final: delivered orders cannot be cancelled, and cancelled orders cannot be marked ready or delivered. An order updated by another owner is checked before a conflicting cancellation is saved.
+
+Cancelled records, customer phone/lifetime placement counts, original items/prices, any feedback and hidden-history flags stay on the server across restarts. Lifetime counts and Total orders still represent all orders placed, including cancellations. Cancelled amounts are excluded from earnings, average order value, customer spending, earnings charts and product sales. Existing order-history Delete and Clear list still only hide table entries; they do not cancel live orders. Expenses are unchanged.
+
+Deploy `order-status.js`, `public/owner.html`, `public/index.html`, this README and the updated `tests/order-status.test.js` / `tests/whatsapp-receipt.test.js` together. The existing server uses the shared status module; no new dependencies or Railway variables are required. Run `npm test` and reload both guest and owner pages after deployment.
+
+
+## Customer list search and ordering
+
+Customers contains one row per normalized phone number, regardless of the names entered. Local Indian numbers and their +91 equivalents share a row; identical names with different numbers remain separate. The name/phone shown come from the latest order. Rows are sorted by last order time, newest first, and the Last order column includes time.
+
+Search customers by name or phone using the search box above the table. Name search also matches previously used names for the same number, and phone search accepts spacing, punctuation and a +91 prefix for local numbers. Searching only filters this table: counts, spending and other reports are unchanged, and the search remains active when the dashboard refreshes. Hidden order history remains included. Existing cancellation rules for spending and lifetime placements are preserved.
+
+Deploy the updated `public/owner.html` and README, then refresh the owner page. No server changes, settings or dependencies are needed.
+
+
+## Menu price ordering
+
+Bakery and Beverages show items from lowest final price to highest within each category. Category headings, filters and the Jars subcategory remain in place; Jars are also sorted by price. Equal-price items retain their existing order. Items without a confirmed price appear last in their group. Sorting applies when rendering the customer menu, so saved menu order, owner editing and cart amounts are unchanged. Owner price updates are sorted when the customer page next loads the menu.
+
+Deploy `public/index.html` and this README, then refresh the customer page. No server changes or dependencies are required.
+
+
+## Owner manual orders and live editing
+
+Use **Add order** above Live orders for counter or phone orders. Enter the customer’s phone first: a matching normalized phone number fills the latest recorded name, including customers whose order-history rows were hidden. The name remains editable. Changing an autofilled number to an unknown number clears the autofilled name. Kitchen notes are specific to the order and are not copied from previous visits. Choose items and quantities, review the total, and save. Manual entry remains available to authenticated owners when public ordering is paused; public ordering stays blocked.
+
+Manual orders start in Preparing and appear in Live orders, All orders, customer counts and reports. They follow the existing Ready → WhatsApp draft → payment → Delivered flow. Creation saves a request ID on the order: retrying the same request returns the saved order across restarts; reusing that ID with different details is rejected. Neither adding nor editing automatically opens WhatsApp.
+
+Use **Edit order** on a Preparing or Ready card to change the name, phone, items, quantities or kitchen note. Saving returns the order to Preparing and clears readiness; mark it Ready again when appropriate to generate the updated WhatsApp message. Delivered and Cancelled orders cannot be edited. A version check rejects stale edits and status clicks rather than overwriting another owner’s changes.
+
+Totals are calculated on the server. Retained items keep their saved unit prices; new items use current menu prices. Existing unavailable/removed lines may be retained or reduced, but not increased. Sold-out or unpriced new items cannot be added. Orders require 1–30 distinct items with quantities of 1–20. Customer contact/name and note lengths are validated.
+
+Editing keeps the order ID, daily order number, original placement time, feedback token/response and hidden-history flag. Name changes and equivalent phone formats do not increment lifetime counts. A correction to a different phone assigns the next lifetime position for that phone; the previous phone’s known placement counter is retained for history. Corrected customer details, item totals and spending are reflected in the owner’s reports after saving. No prior WhatsApp message can be changed after it was sent.
+
+Deploy **all** of `server.js`, new `order-entry.js`, `order-status.js`, `public/owner.html`, `tests/order-entry.test.js` and README. Keep the current `public/index.html` for menu price sorting and all existing modules/tests. No dependencies or Railway variables are required. Run `npm test` before pushing and reload the owner page after deployment.

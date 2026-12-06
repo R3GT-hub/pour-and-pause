@@ -270,7 +270,8 @@ const $=s=>document.querySelector(s),money=n=>"₹"+n;
 let cat=-1,cart={},acceptingOrders=false,orderingKnown=false;
 try{const saved=JSON.parse(sessionStorage.getItem('bake-cart')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))cart=Object.fromEntries(Object.entries(saved).filter(([n,q])=>Number.isInteger(q)&&q>0&&q<=20));}catch(_){}
 const saveCart=()=>{try{sessionStorage.setItem('bake-cart',JSON.stringify(cart))}catch(_){}};
-const visibleMenu=()=>MENU.filter(g=>g.s===section);
+const byPrice=(a,b)=>(a[2]??Infinity)-(b[2]??Infinity);
+const visibleMenu=()=>MENU.filter(g=>g.s===section).map(g=>({...g,i:[...g.i].sort(byPrice)}));
 const find=n=>MENU.flatMap(g=>g.i).find(x=>x[0]==n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 function tabs(){
@@ -284,7 +285,7 @@ const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div
 function list(){
  if(home){$("#list").innerHTML=`<h2 class="sec">What are you craving?</h2><div class="choices"><a class="choice" href="/bakery">${pic('Bakery','bun')}<h2>Bakery</h2><p>Flaky bakes, sweet treats and golden bites.</p><strong>Explore bakery →</strong></a><a class="choice" href="/beverages">${pic('Beverages','coffee')}<h2>Beverages</h2><p>Warm cups, cool sips and better pauses.</p><strong>Explore beverages →</strong></a></div>`;bar();return;}
  const groups=visibleMenu();
- if(cat==='jars'){$("#list").innerHTML='<h2 class="sec">Jars</h2><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+groups.flatMap(g=>g.i).filter(x=>x[6]==='Jars').map(card).join('');}
+ if(cat==='jars'){$("#list").innerHTML='<h2 class="sec">Jars</h2><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+groups.flatMap(g=>g.i).filter(x=>x[6]==='Jars').sort(byPrice).map(card).join('');}
  else{$("#list").innerHTML=(cat<0?groups:groups[cat]?[groups[cat]]:[]).map(g=>{
  const jars=g.i.filter(x=>x[6]==='Jars'),main=g.i.filter(x=>x[6]!=='Jars');
  return `<h2 class="sec">${esc(g.c)}</h2>${g.tagline?`<p class="category-line">${esc(g.tagline)}</p>`:''}`+main.map(card).join('')+(jars.length?'<h3 class="subheading">Jars</h3><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+jars.map(card).join(''):'');
@@ -313,7 +314,7 @@ let poll=null;
 function done(j){cart={};saveCart();guest.note="";
 $("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p id="progressCopy">We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
 $("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
-poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(["new","ready","delivered"].includes(s.status)){const e=$("#st"),copy=$("#progressCopy");if(e)e.textContent=s.status==="ready"?"Status: Ready for collection":s.status==="delivered"?"Delivered. Enjoy!":"Status: Preparing";if(copy)copy.textContent=s.status==="ready"?"Your order is ready. Please collect and pay at the counter.":s.status==="delivered"?"Thank you for visiting Bake n Bliss!":"We’re preparing it now.";if(s.status==="delivered")clearInterval(poll)}}catch(_){}},5000)}
+poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(["new","ready","delivered","cancelled"].includes(s.status)){const e=$("#st"),copy=$("#progressCopy");if(e)e.textContent=s.status==="cancelled"?"Status: Cancelled":s.status==="ready"?"Status: Ready for collection":s.status==="delivered"?"Delivered. Enjoy!":"Status: Preparing";if(copy)copy.textContent=s.status==="cancelled"?"This order has been cancelled. Please contact the café if you need help.":s.status==="ready"?"Your order is ready. Please collect and pay at the counter.":s.status==="delivered"?"Thank you for visiting Bake n Bliss!":"We’re preparing it now.";if(["delivered","cancelled"].includes(s.status))clearInterval(poll)}}catch(_){}},5000)}
 $("#open").onclick=()=>{if(!acceptingOrders)return;sheet();$("#dlg").showModal();bar()};
 $("#dlg").addEventListener("close",()=>{list()});
 $("#dlg").addEventListener("click",e=>{if(e.target==$("#dlg"))$("#dlg").close()});
