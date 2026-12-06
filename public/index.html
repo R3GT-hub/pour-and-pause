@@ -311,9 +311,9 @@ $("#close").onclick=()=>$("#dlg").close();updateCheckout()}
 const guest={name:"",phone:"",note:""};
 let poll=null;
 function done(j){cart={};saveCart();guest.note="";
-$("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p>We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
+$("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p id="progressCopy">We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
 $("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
-poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(s.status=="delivered"){const e=$("#st");if(e)e.textContent="Delivered. Enjoy!";clearInterval(poll)}}catch(_){}},5000)}
+poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(["new","ready","delivered"].includes(s.status)){const e=$("#st"),copy=$("#progressCopy");if(e)e.textContent=s.status==="ready"?"Status: Ready for collection":s.status==="delivered"?"Delivered. Enjoy!":"Status: Preparing";if(copy)copy.textContent=s.status==="ready"?"Your order is ready. Please collect and pay at the counter.":s.status==="delivered"?"Thank you for visiting Bake n Bliss!":"We’re preparing it now.";if(s.status==="delivered")clearInterval(poll)}}catch(_){}},5000)}
 $("#open").onclick=()=>{if(!acceptingOrders)return;sheet();$("#dlg").showModal();bar()};
 $("#dlg").addEventListener("close",()=>{list()});
 $("#dlg").addEventListener("click",e=>{if(e.target==$("#dlg"))$("#dlg").close()});

@@ -6,6 +6,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), crypto
 
 const { createExpenseStore, ExpenseError, categories, paymentMethods } = require("./expenses");
 const { hideOrderHistory, OrderHistoryError } = require("./order-history");
+const { OrderStatusError, transitionOrder } = require("./order-status");
 const { FeedbackError, ensureFeedbackToken, feedbackUrl, submitFeedback } = require("./feedback");
 const { createCustomerHistory } = require("./customer-history");
 const { whatsappReceipt } = require("./whatsapp-receipt");
@@ -169,7 +170,7 @@ http.createServer(async (req, res) => {
       }
       const order=orders.find(o=>o.feedbackToken===feedbackMatch[1]);
       if(!order)return json(res,404,{error:"This feedback link is unavailable."});
-      if(order.status!=="delivered")return json(res,409,{error:"Feedback is available after your order is delivered."});
+      if(!["ready","delivered"].includes(order.status))return json(res,409,{error:"Feedback is available once your order is ready."});
       if(m==="GET")return json(res,200,{orderNo:order.no,date:order.ts,feedback:order.feedback||null});
       let feedback;try{feedback=submitFeedback(order,body);}catch(e){if(e instanceof FeedbackError)return json(res,e.status,{error:e.message});throw e;}
       const previous=orders;orders=orders.map(o=>o.id===order.id?{...o,feedback}:o);
@@ -226,12 +227,11 @@ http.createServer(async (req, res) => {
       let o = r && orders.find(x => x.id == r[1]);
       if (!o) return json(res, 404, { error: "Not found" });
       if (m == "PATCH") {
-        const s = (await readBody(req)).status;
-        o = orders.find(x => x.id == r[1]);
-        if (s != "new" && s != "delivered") return json(res, 400, { error: "Bad status" });
-        const changed = o.status !== s;
-        o.status = s; if (changed) o.deliveredAt = s == "delivered" ? Date.now() : undefined; save();
-        return json(res, 200, {...ownerOrder(o), deliveryChanged:changed});
+        const body=await readBody(req);
+        o=orders.find(x=>x.id===r[1]);
+        let updated;try{updated=transitionOrder(o,body);}catch(e){if(e instanceof OrderStatusError)return json(res,e.status,{error:e.message});throw e;}
+        if(updated.changed){const previous=orders;orders=orders.map(x=>x.id===o.id?updated.order:x);try{save();}catch(e){orders=previous;throw e;}}
+        return json(res,200,{...ownerOrder(updated.order),statusChanged:updated.changed,deliveryChanged:updated.changed});
       }
       if (m == "DELETE") { const hidden=hideOrderHistory(orders,[o.id]);const previous=orders;orders=hidden.orders;try {save();}catch(e){orders=previous;throw e;}return json(res,200,{ok:true}); }
     }

@@ -9,7 +9,7 @@ function feedbackUrl(order,siteUrl=process.env.SITE_URL||'https://bake-n-bliss.u
  return site.origin+'/feedback/'+order.feedbackToken;
 }
 function submitFeedback(order,body,now=Date.now()){
- if(order.status!=='delivered')throw new FeedbackError('Feedback is available after your order is delivered.',409);
+ if(!['ready','delivered'].includes(order.status))throw new FeedbackError('Feedback is available once your order is ready.',409);
  if(!body||typeof body!=='object'||Array.isArray(body)||!Object.hasOwn(FEEDBACK_RATINGS,body.rating))throw new FeedbackError('Choose how your experience was.');
  if(body.comment!==undefined&&typeof body.comment!=='string')throw new FeedbackError('Please enter a text comment.');
  const comment=(body.comment||'').trim();if(comment.length>500)throw new FeedbackError('Please keep your comment to 500 characters.');

@@ -1,7 +1,7 @@
 # Bake n Bliss: cafe ordering app
 
 Guests scan the cafe QR code and order. No table number is required. The order appears live on your owner page.
-You tap **Mark delivered** so nothing is served twice. No database to install, no dependencies.
+You tap **Mark ready** to open the customer’s WhatsApp message, then **Mark delivered** after receiving payment. No database to install, no dependencies.
 
 ## Run it on your computer
     OWNER_PASSWORD="choose-a-long-password" node server.js
@@ -76,27 +76,30 @@ There is no menu import needed for this update.
 
 ## Current checkout
 
-Customers order with their name and phone number. Mark delivered updates the order status and opens a WhatsApp receipt draft for the owner to send. Email receipt collection, sending, configuration and retry controls have been removed. No Gmail authorization is required. Existing saved orders are preserved. You may delete the GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN variables from Railway if you added them.
+Customers order with their name and phone number. Mark ready opens a WhatsApp message draft. The order stays live until the owner receives payment and clicks Mark delivered. Email receipt collection, sending, configuration and retry controls have been removed. No Gmail authorization is required. Existing saved orders are preserved. You may delete the GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN variables from Railway if you added them.
 
 Paytm remains inactive. Its earlier implementation is preserved in deferred-paytm.patch for a future merge.
 
 
 ## WhatsApp receipts from the owner
 
-After **Mark delivered** is saved successfully, the owner dashboard opens a WhatsApp chat addressed to that order’s customer with a text receipt ready. The owner must tap **Send**. Use the owner’s WhatsApp/WhatsApp Business account on that phone or the owner’s signed-in WhatsApp Web/Desktop session. The website cannot choose or switch the sending WhatsApp account. There is no API, Gmail setup, automatic send or delivery tracking.
+After **Mark ready** is saved successfully, the owner dashboard opens a WhatsApp chat addressed to that order’s customer. The owner must tap **Send**, using their logged-in WhatsApp or WhatsApp Business account. The website cannot choose the sending account, send automatically or track WhatsApp delivery.
 
-Receipts include the order reference, date, item quantities, saved final prices and total. They confirm delivery, without claiming payment has been collected. Local 10-digit phone numbers default to India (+91); international numbers should include their country code. The customer’s number must have WhatsApp.
+The ready message includes the order reference, date, quantities, saved final prices, **Amount due**, collection/payment instructions, a personalized BnB closing and the feedback link. Local 10-digit numbers default to India (+91); international numbers should include their country code. The customer’s number must have WhatsApp.
 
-If the browser blocks the new tab or WhatsApp does not open, use **Open WhatsApp receipt** in the dashboard notice. Delivered orders also have a **WhatsApp receipt** link to reopen their draft later. Opening a draft does not mean the receipt was sent. Undo does not open WhatsApp. Repeated delivery requests retain the delivery timestamp and do not automatically reopen the draft.
+If WhatsApp does not open, tap **Open WhatsApp** in the centered dialog or use the link on the ready order card. Opening a draft does not mean it was sent. A failed status save does not open a message. Repeated ready requests retain the timestamp and do not reopen the draft automatically.
 
-The email receipt feature remains removed and Paytm remains inactive. No new Railway variables or dependencies are needed. Run `npm test` for receipt formatting and phone normalization checks.
+### Ready and payment workflow
+
+Orders move through **Preparing → Ready / awaiting payment → Delivered**. Ready orders remain on the Live orders list, including when hidden from All orders. The guest’s tracking screen also shows that the order is ready for collection and payment.
+
+Only a ready order can be marked delivered. Clicking **Mark delivered** is the owner’s confirmation that payment has been received; this is manual confirmation, with no payment gateway verification. It saves delivery and payment-confirmation timestamps and removes the live card without opening WhatsApp again. A delivered order’s receipt can still be reopened from All orders. Legacy delivered orders retain their existing state and do not gain a payment claim without confirmation.
+
+**Undo delivery** returns an order to ready and clears the delivery/payment-confirmation timestamps. **Undo ready** returns it to preparing. Neither undo opens WhatsApp. Lifetime customer positions, saved feedback and hidden-history flags are retained. Status and payment confirmation persist across restarts.
+
+The email feature remains removed and Paytm remains inactive. No new Railway variables or dependencies are needed. Deploy `order-status.js` with the updated `server.js`, `whatsapp-receipt.js`, `feedback.js`, `public/owner.html`, `public/index.html`, README and tests. Keep all other current files. Run `npm test` before pushing, then reload the owner page after deployment.
 
 Reference: [WhatsApp click to chat](https://faq.whatsapp.com/5913398998672934/).
-
-
-### WhatsApp opening fallback
-
-Mark delivered now shows a centered receipt dialog as well as attempting to open WhatsApp. If no chat appears, tap **Open WhatsApp** in that dialog. This is a direct link in the current tab, so it does not depend on a browser allowing another popup after the server request. Tap **Back to orders** to close the dialog. The receipt link in All orders also opens directly. After deploying this update, reload the owner page to load the new code.
 
 
 ## Owner expense tracker
@@ -157,7 +160,7 @@ The link opens a branded mobile-friendly page with **Loved it!**, **Okay** and *
 
 The owner dashboard has a dedicated **Feedback** tab with counts for each choice, customer/order references, comments and submission times. The **Dashboard** tab keeps live orders, reports, menu and customer history together. Feedback is stored on the underlying order in `DATA_DIR/orders.json`; clearing an entry from All orders does not remove its feedback. The feedback list has a bounded height with scrolling.
 
-Every new and retained order receives a random 256-bit feedback token, saved persistently. Existing orders receive tokens on startup without changing order values or lifetime positions. The token grants access to that order's feedback form, so anyone holding a forwarded link can use it; this is not phone ownership verification. Feedback is accepted only for delivered orders. One response is allowed per order. Identical retries return the existing response; different submissions cannot overwrite it.
+Every new and retained order receives a random 256-bit feedback token, saved persistently. Existing orders receive tokens on startup without changing order values or lifetime positions. The token grants access to that order's feedback form, so anyone holding a forwarded link can use it; this is not phone ownership verification. Feedback is accepted for ready and delivered orders, so the ready message’s link works immediately. One response is allowed per order. Identical retries return the existing response; different submissions cannot overwrite it.
 
 Public `GET /api/feedback/:token` returns only the order number, order date and any feedback previously submitted through that same link. It does not return customer contact details or order items. `POST /api/feedback/:token` validates the selection/comment, rate-limits attempts and saves atomically. Owner records remain protected by the existing login. Invalid links show an unavailable message, and unconfirmed sends retain the selected choice/comment for retry.
 
