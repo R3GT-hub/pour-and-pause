@@ -305,7 +305,7 @@ let cat=-1,cart={},acceptingOrders=false,orderingKnown=false;
 try{const saved=JSON.parse(sessionStorage.getItem('bake-cart')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))cart=Object.fromEntries(Object.entries(saved).filter(([n,q])=>Number.isInteger(q)&&q>0&&q<=20));}catch(_){}
 const saveCart=()=>{try{sessionStorage.setItem('bake-cart',JSON.stringify(cart))}catch(_){}};
 const byPrice=(a,b)=>(a[2]??Infinity)-(b[2]??Infinity);
-const visibleMenu=()=>MENU.filter(g=>g.s===section).map(g=>({...g,i:[...g.i].sort(byPrice)}));
+const visibleMenu=()=>MENU.filter(g=>g.s===section).map(g=>({...g,c:g.c==='Doughnut'?'Doughnuts':g.c,i:[...g.i].sort(byPrice)}));
 const find=n=>MENU.flatMap(g=>g.i).find(x=>x[0]==n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 function tabs(){
@@ -317,7 +317,8 @@ function tabs(){
 function ctl(n){if(!acceptingOrders)return '<span class="soldout">'+(orderingKnown?'Orders paused':'Ordering unavailable')+'</span>';const q=cart[n]||0,e=esc(n);return q?`<button data-a="-" data-n="${e}" aria-label="Remove one ${e}">−</button><b>${q}</b><button data-a="+" data-n="${e}" aria-label="Add one ${e}">+</button>`:`<button class="add" data-a="+" data-n="${e}">Add</button>`}
 const isSignatureGroup=g=>g.s==='beverages'&&g.c.trim().toLowerCase()==='signature';
 const isSignatureItem=n=>MENU.some(g=>isSignatureGroup(g)&&g.i.some(i=>i[0]===n));
-const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div>${isSignatureItem(n)?'<span class="signature-badge">BnB Signature</span>':''}<h3>${esc(n)}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
+const itemTitle=n=>String(n).replace(/(^|\s)(\S)/g,(_,space,letter)=>space+letter.toUpperCase());
+const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div>${isSignatureItem(n)?'<span class="signature-badge">BnB Signature</span>':''}<h3>${esc(itemTitle(n))}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
 function list(){
  if(home){$("#list").innerHTML=`<h2 class="sec">What are you craving?</h2><div class="choices"><a class="choice" href="/bakery">${pic('Bakery','bun')}<h2>Bakery</h2><p>Flaky bakes, sweet treats and golden bites.</p><strong>Explore bakery →</strong></a><a class="choice" href="/beverages">${pic('Beverages','coffee')}<h2>Beverages</h2><p>Warm cups, cool sips and better pauses.</p><strong>Explore beverages →</strong></a></div>`;bar();return;}
  const groups=visibleMenu();
@@ -334,7 +335,7 @@ const tot=()=>Object.entries(cart).reduce((s,[n,q])=>s+(find(n)?.[2]||0)*q,0),cn
 function bar(){const c=cnt();$("#bar").hidden=!MENU.length||!acceptingOrders||!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
 function sheet(){const ents=Object.entries(cart);
 if(!ents.length){$("#dlg").close();return}
-$("#sheet").innerHTML=`<h2>Your order</h2>${ents.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
+$("#sheet").innerHTML=`<h2>Your order</h2>${ents.map(([n,q])=>`<div class="row"><span>${esc(itemTitle(n))}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
 <div class="row total"><span>Total</span><span>${money(tot())}</span></div>
 <input id="gname" class="field" autocomplete="name" placeholder="Your name" aria-label="Your name"><input id="gphone" class="field" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone number" aria-label="Phone number"><textarea id="note" rows="2" placeholder="Note for the kitchen (allergies, less sugar…)" aria-label="Order note"></textarea><p id="err" class="err" role="alert"></p>
 <button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
