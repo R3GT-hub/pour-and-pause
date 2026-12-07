@@ -77,6 +77,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .qr-dialog{background:#FFFBF2;color:#3B2A20;margin:auto;width:min(420px,calc(100% - 32px));max-height:90vh;border-radius:24px;text-align:center;overflow-y:auto}.qr-dialog h2{font-size:28px}.qr-dialog p{color:var(--muted)}.qr-image{display:block;width:100%;height:auto;margin:0 auto 12px;background:#FFFBF2;border-radius:0}.qr-url{overflow-wrap:anywhere;font-size:13px}.qr-url a{color:var(--blue)}
 .qr-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.qr-dialog .sheet{padding:18px 18px 22px}.qr-dialog .qr-url{margin:8px 0 14px}.qr-dialog .cta{background:#3B2A20;color:#FFFBF2}.qr-dialog .ghost{background:transparent;color:#3B2A20;border-color:#3B2A20}
 .item{grid-template-columns:92px minmax(0,1fr) auto}.item-art{width:92px;height:92px}.item-art svg{display:block;width:88px;height:88px}.item h3{overflow-wrap:anywhere}.item>div{min-width:0}@media(max-width:480px){.item{grid-template-columns:84px minmax(0,1fr) auto}.item-art{width:84px;height:84px}.item-art svg{width:82px;height:82px}}
+.signature-section{margin:24px 0;padding:20px 14px 8px;border:1.5px solid #A08452;border-radius:22px;background:#EFE5CC}.signature-kicker{display:block;font-size:11px;font-weight:700;letter-spacing:.16em;color:#735323;margin-bottom:8px}.signature-section .sec{margin-top:0}.signature-section .item{border:1px solid #D6C39C;box-shadow:none}.signature-badge{display:inline-block;border-radius:20px;background:#765528;color:#FFF9ED;padding:3px 9px;font-size:10px;font-weight:700;letter-spacing:.04em;margin-bottom:6px}#tabs .signature-tab{border:1.5px solid #A08452;font-weight:700}#tabs .signature-tab[aria-pressed="true"]{background:#765528;color:#FFF9ED}@media(prefers-color-scheme:dark){.signature-section{background:#33291C;border-color:#BDA16A}.signature-kicker{color:#E9CF95}.signature-section .item{border-color:#6C5736}.signature-badge{background:#E2C58B;color:#332516}#tabs .signature-tab[aria-pressed="true"]{background:#E2C58B;color:#332516}}
 </style>
 </head>
 <body>
@@ -191,7 +192,7 @@ function foodArt(a){
   body='<circle cx="50" cy="49" r="30" fill="'+(f==='pistachio'?'#C2BB79':f==='oat'?'#B9915E':'#DEB777')+'" stroke="#BA8D52" stroke-width="2"/>';
   if(f==='chocolate')body+=chips();
   if(f==='butter')body+='<rect x="34" y="33" width="32" height="32" rx="7" fill="#EACB88"/>'+line('M39 39h22M39 46h22M39 53h22M39 60h22','#BF9657',2);
-  if(f==='coconut')body+=Array.from({length:14},(_,i)=>seed(29+(i*13)%42,29+(i*17)%41,'#FFF8DF',i*27)).join('');
+ if(f==='coconut')body+=Array.from({length:14},(_,i)=>seed(29+(i*13)%42,29+(i*17)%41,'#FFF8DF',i*27)).join('');
   if(f==='jeera')body+=Array.from({length:14},(_,i)=>seed(28+(i*13)%45,28+(i*17)%43,'#76543D',i*27)).join('');
   if(f==='oat')body+=Array.from({length:15},(_,i)=>seed(29+(i*13)%44,28+(i*17)%44,'#EDCE97',i*27)).join('');
   if(f==='pistachio')body+=[[34,38],[55,32],[68,48],[44,54],[58,66]].map(([x,y])=>nut(x,y,'#6E8D4B')).join('');
@@ -261,7 +262,32 @@ function foodArt(a){
  const bg=backgrounds[f]||'#F1E5D2';
  return `<div class="pic item-art" style="background:${bg}"><svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">${plate}${body}</svg></div>`;
 }
+const BEVERAGE_ART={"Espresso":{"family":"hot","flavour":"espresso","colour":"#68442D"},"Americano":{"family":"hot","flavour":"americano","colour":"#503B2D"},"Cappuccino":{"family":"hot","flavour":"cappuccino","colour":"#C4A984"},"Hazelnut Latte":{"family":"hot","flavour":"hazelnut","colour":"#B28A60"},"Caramel Latte":{"family":"hot","flavour":"caramel","colour":"#C7924F"},"Vanilla Latte":{"family":"hot","flavour":"vanilla","colour":"#E2C998"},"Spanish Latte":{"family":"hot","flavour":"spanish","colour":"#D8BA91"},"Classic Cold Coffee":{"family":"cold","flavour":"classic","colour":"#C69C72"},"Nutella Cold Coffee":{"family":"cold","flavour":"nutella","colour":"#744830"},"Blended Mocha":{"family":"cold","flavour":"mocha","colour":"#93644C"},"Strawberry Cloud Coffee":{"family":"cloud","flavour":"strawberry","colour":"#D98997"},"Cranberry Cloud Coffee":{"family":"cloud","flavour":"cranberry","colour":"#B65B70"},"Chocolate Espresso":{"family":"cold","flavour":"chocolate","colour":"#704532"},"Choco Chip Frappe":{"family":"frappe","flavour":"chocolate","colour":"#815840"},"Chocolate Caramel Frappe":{"family":"frappe","flavour":"chocolate","colour":"#704532"},"Irish Mocha Frappe":{"family":"frappe","flavour":"mocha","colour":"#93644C"},"Blueberry Frappe":{"family":"frappe","flavour":"blueberry","colour":"#8B7BA5"},"Brownie Frappe":{"family":"frappe","flavour":"brownie","colour":"#79523F"},"Hazelnut Frappe":{"family":"frappe","flavour":"hazelnut","colour":"#B28A60"},"Biscoff Frappe":{"family":"frappe","flavour":"biscoff","colour":"#B7814D"},"Iced Latte":{"family":"latte","flavour":"classic","colour":"#C69C72"},"Nutella Iced Latte":{"family":"latte","flavour":"nutella","colour":"#744830"},"Peanut Butter Iced Latte":{"family":"latte","flavour":"peanut","colour":"#C7A06A"},"Iced Honey Latte":{"family":"latte","flavour":"honey","colour":"#D6AB60"},"Iced Caramel Latte":{"family":"latte","flavour":"caramel","colour":"#C7924F"},"Salted Spanish Caramel Latte":{"family":"latte","flavour":"caramel","colour":"#C7924F"},"Salted Caramel Vanilla Latte":{"family":"latte","flavour":"caramel","colour":"#C7924F"},"Coconut Iced Coffee":{"family":"cold","flavour":"coconut","colour":"#E9DEC6"},"Orange Espresso Tonic":{"family":"tonic","flavour":"orange","colour":"#E0A65F"},"Vietnamese Iced Coffee":{"family":"cold","flavour":"vietnamese","colour":"#A57F60"},"Cinnamon Cold Brew":{"family":"cold","flavour":"cinnamon","colour":"#9C7655"},"Ginger Espresso":{"family":"cold","flavour":"ginger","colour":"#C1A36C"},"Matcha":{"family":"cold","flavour":"matcha","colour":"#8CA369"}};
+
+function beveragePic(n){
+ const a=BEVERAGE_ART[n],f=a.flavour,col=a.colour,hot=a.family==='hot';
+ const seeds=(color)=>[32,43,56,66].map((x,i)=>`<ellipse cx="${x}" cy="${27+i%2*4}" rx="3" ry="2" fill="${color}"/>`).join('');
+ let body=hot?`<ellipse cx="49" cy="80" rx="35" ry="6" fill="#DFCEB6"/><path d="M72 40h6q16 9 0 24h-8" fill="none" stroke="#C9B298" stroke-width="5"/><path d="M23 35h49v26q-2 17-25 17T23 61z" fill="#FCF7EC"/><ellipse cx="47" cy="35" rx="24" ry="6" fill="${col}"/><path d="M37 24q-6-7 0-14M52 22q-5-7 0-14" fill="none" stroke="#B6A28D" stroke-width="2"/>`:`<path d="M27 24h46l-7 56H34z" fill="#F9F7F0" stroke="#C6C3B5" stroke-width="2"/><path d="M30 39h40l-6 38H36z" fill="${col}"/><path d="M37 44h10v9H37zM53 58h10v9H53zM40 66h8v8H40z" fill="#FFF9EC" opacity=".65"/><path d="M62 9L50 51" stroke="#997D64" stroke-width="4"/>`;
+ if(a.family==='latte')body+=`<path d="M31 38h38v10H32z" fill="#EEDBC0"/>`;
+ if(a.family==='frappe'||a.family==='cloud')body+=`<path d="M25 30q-1-10 10-10-1-10 10-8 10-10 15 2 15-1 13 14z" fill="${a.family==='cloud'?'#FFF6ED':'#F2E1C9'}"/><path d="M30 31l35-9M34 21l29 11" stroke="${col}" stroke-width="2" fill="none"/>`;
+ if(f==='cappuccino')body+='<path d="M35 35q12-15 24 0-13 12-24 0z" fill="#F4E5CE"/>';
+ if(['chocolate','nutella','mocha','brownie'].includes(f))body+='<path d="M35 32l30 9M34 43l27 9" stroke="#503427" stroke-width="3" fill="none"/>'+seeds('#573D2D');
+ if(['hazelnut','peanut','biscoff'].includes(f))body+=seeds(f==='biscoff'?'#AF7947':'#C7A36D');
+ if(['caramel','honey','vanilla','spanish'].includes(f))body+=`<path d="M34 28l28 12M36 38l25 9" stroke="${f==='vanilla'?'#F9ECD4':'#C38B43'}" stroke-width="3" fill="none"/>`;
+ if(f==='strawberry'||f==='cranberry'||f==='blueberry')body+=`<circle cx="31" cy="29" r="8" fill="${col}"/><circle cx="42" cy="26" r="5" fill="${col}"/><path d="M31 18l3 5 6-3" stroke="#7A9361" stroke-width="2" fill="none"/>`;
+ if(n==='Chocolate Caramel Frappe')body+='<path d="M31 27l32 10M32 35l26 7" stroke="#D6A257" stroke-width="3" fill="none"/>';
+ if(n==='Salted Spanish Caramel Latte')body+='<path d="M33 48h34v9H34z" fill="#F7EBD6"/>';
+ if(n==='Salted Caramel Vanilla Latte')body+=seeds('#FFF2D2');
+ if(f==='coconut')body+='<path d="M61 35q25 4 15 19-15 9-23-6z" fill="#8C6749"/><path d="M61 35q18 4 12 14-12 7-17-3z" fill="#FFF9E9"/>';
+ if(f==='orange')body+='<circle cx="69" cy="35" r="13" fill="#E0A14D"/><circle cx="69" cy="35" r="10" fill="#F4D49B"/><path d="M69 26v18M60 35h18" stroke="#D19848" fill="none"/>';
+ if(f==='cinnamon')body+='<path d="M26 70l38 8M28 76l39-1" stroke="#966D48" stroke-width="4" fill="none"/>';
+ if(f==='ginger')body+='<path d="M26 71l10-6 7 4 4-7 7 5-4 11-14 2z" fill="#CCAD74"/>';
+ if(f==='matcha')body+='<path d="M33 38h35v10H33z" fill="#F5ECD5"/>';
+ return `<div class="pic item-art" style="background:${hot?'#EEE2CF':['strawberry','cranberry'].includes(f)?'#F4E1DF':f==='blueberry'?'#E7E0EF':f==='matcha'?'#E5EBD9':'#EFE5D5'}"><svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">${body}</svg></div>`;
+}
+
 const pic=(n,kk)=>{
+ if(BEVERAGE_ART[n])return beveragePic(n);
  const a=ITEM_ART[String(n).trim().toLowerCase().replace(/\s+/g,' ')];
  return a&&(!kk||kk===a.kind)?foodArt(a):genericPic(n,kk);
 };
@@ -277,18 +303,20 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 function tabs(){
  const groups=visibleMenu();
  const filters=[{name:'All',value:-1},...groups.flatMap((g,i)=>[{name:g.c,value:i},...(g.i.some(x=>x[6]==='Jars')?[{name:'Jars',value:'jars'}]:[])])];
- $("#tabs").innerHTML=filters.map(f=>`<button aria-pressed="${String(f.value)===String(cat)}" data-i="${f.value}">${esc(f.name)}</button>`).join('');
+ $("#tabs").innerHTML=filters.map(f=>`<button class="${f.name==='Signature'?'signature-tab':''}" aria-pressed="${String(f.value)===String(cat)}" data-i="${f.value}">${esc(f.name)}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{cat=b.dataset.i==='jars'?'jars':+b.dataset.i;tabs();list()});
 }
 function ctl(n){if(!acceptingOrders)return '<span class="soldout">'+(orderingKnown?'Orders paused':'Ordering unavailable')+'</span>';const q=cart[n]||0,e=esc(n);return q?`<button data-a="-" data-n="${e}" aria-label="Remove one ${e}">−</button><b>${q}</b><button data-a="+" data-n="${e}" aria-label="Add one ${e}">+</button>`:`<button class="add" data-a="+" data-n="${e}">Add</button>`}
-const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div><h3>${esc(n)}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
+const isSignatureGroup=g=>g.s==='beverages'&&g.c.trim().toLowerCase()==='signature';
+const isSignatureItem=n=>MENU.some(g=>isSignatureGroup(g)&&g.i.some(i=>i[0]===n));
+const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div>${isSignatureItem(n)?'<span class="signature-badge">BnB Signature</span>':''}<h3>${esc(n)}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
 function list(){
  if(home){$("#list").innerHTML=`<h2 class="sec">What are you craving?</h2><div class="choices"><a class="choice" href="/bakery">${pic('Bakery','bun')}<h2>Bakery</h2><p>Flaky bakes, sweet treats and golden bites.</p><strong>Explore bakery →</strong></a><a class="choice" href="/beverages">${pic('Beverages','coffee')}<h2>Beverages</h2><p>Warm cups, cool sips and better pauses.</p><strong>Explore beverages →</strong></a></div>`;bar();return;}
  const groups=visibleMenu();
  if(cat==='jars'){$("#list").innerHTML='<h2 class="sec">Jars</h2><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+groups.flatMap(g=>g.i).filter(x=>x[6]==='Jars').sort(byPrice).map(card).join('');}
  else{$("#list").innerHTML=(cat<0?groups:groups[cat]?[groups[cat]]:[]).map(g=>{
  const jars=g.i.filter(x=>x[6]==='Jars'),main=g.i.filter(x=>x[6]!=='Jars');
- return `<h2 class="sec">${esc(g.c)}</h2>${g.tagline?`<p class="category-line">${esc(g.tagline)}</p>`:''}`+main.map(card).join('')+(jars.length?'<h3 class="subheading">Jars</h3><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+jars.map(card).join(''):'');
+ return `${isSignatureGroup(g)?'<section class="signature-section" aria-label="BnB signature drinks"><span class="signature-kicker">THE BnB COLLECTION</span>':''}<h2 class="sec">${esc(g.c)}</h2>${g.tagline?`<p class="category-line">${esc(g.tagline)}</p>`:''}`+main.map(card).join('')+(jars.length?'<h3 class="subheading">Jars</h3><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+jars.map(card).join(''):'')+(isSignatureGroup(g)?'</section>':'');
  }).join('');}
  bar();
 }

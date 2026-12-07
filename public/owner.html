@@ -232,7 +232,7 @@ $("#msave").disabled=true;try{const r=await api("/api/menu",{method:"PUT",body:J
 if(!r.ok){mstate(j.error||"Could not save.",true);$("#msave").disabled=false;return}
 draft=fromMenu(j);dirty=false;drawMenu();mstate("Saved. Guests see the new menu right away.")}catch(_){$("#msave").disabled=false}};
 $("#mtemplate").onclick=async()=>{
- if(!confirm('Load the updated bakery menu and 10 sample beverages? This replaces the menu draft. Review prices and unavailable items, then click Save menu to publish.'))return;
+ if(!confirm('Load the latest bakery menu and confirmed beverages? This replaces the menu draft. Review prices and unavailable items, then click Save menu to publish.'))return;
  try{const r=await api('/api/menu-template');if(!r.ok)throw new Error('Could not load menu.');draft=fromMenu(await r.json());dirty=true;drawMenu();mstate('Updated menu loaded. Review, then Save menu to publish.');}catch(e){mstate(e.message,true);}
 };
 $("#mundo").onclick=()=>{if(draft)loadMenu()};

@@ -52,19 +52,18 @@ New orders do not store a table number. The guest page, owner dashboard and CSV 
 The customer home page offers Bakery (/bakery) and Beverages (/beverages).
 Both pages retain the item cards, category filters, ordering and Stop/Resume behaviour.
 The cart is shared between pages in the same browser tab. Jars is within Desserts.
-The bundled menu contains 57 bakery items and 10 sample beverages with temporary prices.
+The bundled menu contains 57 bakery items, 32 orderable beverage variants and a disabled Matcha coming-soon item. Hot latte flavours and Nutella/peanut-butter iced lattes are separate entries so order cards and receipts identify the selected flavour.
 Confirmed sizes: loaves 400 g, cookie packs 200 g, breads 450 g, brownies 100 g.
 Chocolate packs contain 6 pieces: Almond INR 80, Coconut INR 60, Pistachio INR 100.
 No cost prices are included in the public menu data.
 
 ### Apply the new menu on an existing deployment
-The saved menu on your volume takes priority over menu.json, preserving owner edits.
-After deploying, open owner > Menu > Load updated menu. Review the draft and Save menu.
-This publishes the bundled Bakery and Beverages menu; it replaces the previous menu.
+The December 2026 beverages update runs once on startup: it replaces saved beverage categories with the confirmed drinks while keeping the saved bakery categories and prices. The original saved menu is backed up to DATA_DIR/menu.json.before-beverages-2026-12-07. DATA_DIR/beverages-2026-12-07.applied records completion. Keep this marker file so later restarts retain owner edits to drink prices and availability.
+No Load updated menu action is needed for this deployment. That owner control still loads the entire bundled Bakery and Beverages menu into a draft; saving that draft replaces the whole menu, so use it only when a full reset is intended.
 Each save backs up the previous saved menu to DATA_DIR/menu.json.backup.
 Use the section dropdown to place a category in Bakery or Beverages. Category catchy lines
 and item subcategories can be edited. Blank prices mean unavailable; enter a confirmed selling
-price and untick Sold out to enable an item. Review the sample drink prices before opening orders.
+price and untick Sold out to enable an item. Matcha has no price and remains unavailable until the owner explicitly enables it.
 
 ## Customer menu QR button
 Show QR code in the header opens the menu QR on Home, Bakery and Beverages.
@@ -213,3 +212,21 @@ Totals are calculated on the server. Retained items keep their saved unit prices
 Editing keeps the order ID, daily order number, original placement time, feedback token/response and hidden-history flag. Name changes and equivalent phone formats do not increment lifetime counts. A correction to a different phone assigns the next lifetime position for that phone; the previous phone’s known placement counter is retained for history. Corrected customer details, item totals and spending are reflected in the owner’s reports after saving. No prior WhatsApp message can be changed after it was sent.
 
 Deploy **all** of `server.js`, new `order-entry.js`, `order-status.js`, `public/owner.html`, `tests/order-entry.test.js` and README. Keep the current `public/index.html` for menu price sorting and all existing modules/tests. No dependencies or Railway variables are required. Run `npm test` before pushing and reload the owner page after deployment.
+
+
+## Confirmed beverages website update
+
+The old sample drinks are removed. Categories are Hot Coffee, Cold Coffees, Frappe, Iced Lattes, Signature and Matcha. Confirmed prices are used for customer checkout and the owner’s manual-order form. Items remain sorted from lowest to highest price within each category. All drinks have local SVG illustrations; unavailable Matcha cannot be added or ordered through the API.
+
+Hot lattes are Hazelnut, Caramel, Vanilla and Spanish at INR 119 each. The INR 99 flavoured iced latte is offered as separate Nutella and Peanut Butter items. Other drink prices match the supplied menu. This creates 32 priced variants from the 28 printed menu lines. Bakery content is unchanged. Existing orders and their saved line amounts are not repriced or deleted; retired drinks may still appear in historical records. Retired or unavailable saved-cart entries are removed when the menu loads.
+
+The one-time update writes the saved menu atomically before marking the update complete. An interrupted marker write can be retried; the original backup is kept. An unreadable saved menu or marker stops startup rather than overwriting custom menu data. Later owner menu edits persist normally.
+
+Deploy `menu.json`, new `menu-updates.js`, `server.js`, `public/index.html`, `public/owner.html`, `tests/menu-updates.test.js` and README together. Keep all current ordering, status, customer/history, feedback, expense and manual-entry modules. No new dependencies or Railway variables are needed. Run `npm test`, push and let Railway restart; then refresh the Beverages page. Nothing needs to be deleted manually from the volume.
+
+
+## Signature drinks highlight
+
+The Beverages Signature filter has an accent border and selected colour. Its section is framed with a warm gold-toned background; all five drinks carry a **BnB Signature** badge. Light and dark themes are supported. The decoration is tied to the beverages category named Signature, so filters, prices, availability and cart behaviour continue to use the menu data. The Bakery page has no signature decoration. This update also corrects a drink-garnish condition that had accidentally been inserted into the bakery cookie illustration renderer.
+
+Deploy the updated `public/index.html` for this visual change. If the confirmed beverages update is not yet deployed, include all files listed in that update, especially `menu.json`, `menu-updates.js` and `server.js`. No new dependencies or settings are required.

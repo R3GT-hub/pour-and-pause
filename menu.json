@@ -583,42 +583,69 @@
     ]
   },
   {
-    "c": "Coffee",
+    "c": "Hot Coffee",
     "s": "beverages",
-    "tagline": "A good sip for every mood.",
+    "tagline": "Warm cups. Familiar comforts.",
     "i": [
       [
         "Espresso",
-        "",
-        80,
-        "",
+        "A short, bold coffee moment.",
+        79,
+        "Hot",
         "coffee",
         0,
         ""
       ],
       [
         "Americano",
-        "",
-        100,
-        "",
+        "Bold espresso, lengthened for easy sipping.",
+        79,
+        "Hot",
         "coffee",
         0,
         ""
       ],
       [
         "Cappuccino",
-        "",
-        140,
-        "",
+        "Espresso with a soft, foamy finish.",
+        99,
+        "Hot",
         "coffee",
         0,
         ""
       ],
       [
-        "Cafe Latte",
-        "",
-        150,
-        "",
+        "Hazelnut Latte",
+        "A smooth hot latte with hazelnut flavour.",
+        119,
+        "Hot",
+        "coffee",
+        0,
+        ""
+      ],
+      [
+        "Caramel Latte",
+        "A smooth hot latte with caramel flavour.",
+        119,
+        "Hot",
+        "coffee",
+        0,
+        ""
+      ],
+      [
+        "Vanilla Latte",
+        "A smooth hot latte with vanilla flavour.",
+        119,
+        "Hot",
+        "coffee",
+        0,
+        ""
+      ],
+      [
+        "Spanish Latte",
+        "A mellow hot Spanish-style latte.",
+        119,
+        "Hot",
         "coffee",
         0,
         ""
@@ -626,69 +653,270 @@
     ]
   },
   {
-    "c": "Tea and Chocolate",
+    "c": "Cold Coffees",
     "s": "beverages",
-    "tagline": "A good sip for every mood.",
+    "tagline": "Your coffee fix, beautifully chilled.",
     "i": [
       [
-        "Masala Chai",
-        "",
-        60,
-        "",
-        "chai",
+        "Classic Cold Coffee",
+        "Your everyday coffee fix, chilled.",
+        89,
+        "Cold",
+        "cold",
         0,
         ""
       ],
       [
-        "Lemon Tea",
-        "",
-        70,
-        "",
-        "chai",
+        "Nutella Cold Coffee",
+        "Chilled coffee with a Nutella twist.",
+        149,
+        "Cold",
+        "cold",
         0,
         ""
       ],
       [
-        "Hot Chocolate",
-        "",
-        150,
-        "",
-        "cocoa",
+        "Blended Mocha",
+        "Coffee and chocolate, blended together.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Strawberry Cloud Coffee",
+        "A soft strawberry twist on your coffee.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Cranberry Cloud Coffee",
+        "A bright cranberry twist on your coffee.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Chocolate Espresso",
+        "A bold little coffee-and-chocolate moment.",
+        89,
+        "Cold",
+        "cold",
         0,
         ""
       ]
     ]
   },
   {
-    "c": "Cold Drinks",
+    "c": "Frappe",
     "s": "beverages",
-    "tagline": "A good sip for every mood.",
+    "tagline": "Blended moments of indulgence.",
     "i": [
       [
-        "Iced Coffee",
-        "",
-        160,
-        "",
+        "Choco Chip Frappe",
+        "A chocolate-chip sip, blended cold.",
+        99,
+        "Cold",
         "cold",
         0,
         ""
       ],
       [
-        "Cold Brew",
-        "",
-        170,
-        "",
+        "Chocolate Caramel Frappe",
+        "Chocolate comfort with caramel notes.",
+        119,
+        "Cold",
         "cold",
         0,
         ""
       ],
       [
-        "Fresh Lime Soda",
-        "",
-        90,
-        "",
+        "Irish Mocha Frappe",
+        "A blended mocha with Irish flavour notes.",
+        119,
+        "Cold",
         "cold",
         0,
+        ""
+      ],
+      [
+        "Blueberry Frappe",
+        "A berry-bright blended treat.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Brownie Frappe",
+        "Brownie indulgence in a chilled sip.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Hazelnut Frappe",
+        "A nutty hazelnut take on frappe time.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Biscoff Frappe",
+        "A chilled sip with Biscoff warmth.",
+        149,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Iced Lattes",
+    "s": "beverages",
+    "tagline": "Cool sips. Mellow moments.",
+    "i": [
+      [
+        "Iced Latte",
+        "A cool, mellow espresso-and-milk moment.",
+        89,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Nutella Iced Latte",
+        "A chilled latte with Nutella.",
+        99,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Peanut Butter Iced Latte",
+        "A chilled latte with peanut butter.",
+        99,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Iced Honey Latte",
+        "A mellow coffee moment with honey.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Iced Caramel Latte",
+        "Chilled coffee with a caramel finish.",
+        119,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Salted Spanish Caramel Latte",
+        "Spanish latte meets salted caramel.",
+        149,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Salted Caramel Vanilla Latte",
+        "Salted caramel with a vanilla finish.",
+        149,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Signature",
+    "s": "beverages",
+    "tagline": "A little different. A little BnB.",
+    "i": [
+      [
+        "Coconut Iced Coffee",
+        "Your coffee moment, with a coconut twist.",
+        159,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Orange Espresso Tonic",
+        "Bright orange, bold coffee and tonic fizz.",
+        159,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Vietnamese Iced Coffee",
+        "A rich, chilled Vietnamese-style coffee.",
+        159,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Cinnamon Cold Brew",
+        "Slow-brewed coffee with cinnamon notes.",
+        159,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ],
+      [
+        "Ginger Espresso",
+        "Bold espresso with a warming ginger kick.",
+        159,
+        "Cold",
+        "cold",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Matcha",
+    "s": "beverages",
+    "tagline": "Your green era is on its way.",
+    "i": [
+      [
+        "Matcha",
+        "Coming soon. Watch this space.",
+        null,
+        "Coming soon",
+        "cold",
+        1,
         ""
       ]
     ]
