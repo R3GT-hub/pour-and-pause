@@ -172,9 +172,9 @@
     ]
   },
   {
-    "c": "Cookies and Chocolates",
+    "c": "Cookies",
     "s": "bakery",
-    "tagline": "A little crunch. A little melt. A lot of bliss.",
+    "tagline": "A little crunch. A lot of comfort.",
     "i": [
       [
         "Chocolate Chip Cookie",
@@ -229,7 +229,14 @@
         "bun",
         0,
         ""
-      ],
+      ]
+    ]
+  },
+  {
+    "c": "Chocolates",
+    "s": "bakery",
+    "tagline": "Little bites. Big chocolate bliss.",
+    "i": [
       [
         "Almond Chocolate",
         "Pack of 6",

@@ -11,4 +11,15 @@ function applyBeveragesUpdate(dir,current,template){
  fs.writeFileSync(marker+'.tmp',VERSION);fs.renameSync(marker+'.tmp',marker);
  return next;
 }
-module.exports={applyBeveragesUpdate,VERSION};
+function separateCookiesAndChocolates(menu){
+ return menu.flatMap(g=>{
+  if(!g||g.c!=='Cookies and Chocolates'||!Array.isArray(g.i))return [g];
+  const chocolates=g.i.filter(i=>Array.isArray(i)&&/\bchocolate$/i.test(String(i[0]).trim()));
+  const cookies=g.i.filter(i=>!chocolates.includes(i));
+  return [
+   {...g,c:'Cookies',tagline:'A little crunch. A lot of comfort.',i:cookies},
+   {...g,c:'Chocolates',tagline:'Little bites. Big chocolate bliss.',i:chocolates}
+  ].filter(group=>group.i.length);
+ });
+}
+module.exports={applyBeveragesUpdate,separateCookiesAndChocolates,VERSION};

@@ -6,7 +6,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), crypto
 
 const { createExpenseStore, ExpenseError, categories, paymentMethods } = require("./expenses");
 const { hideOrderHistory, OrderHistoryError } = require("./order-history");
-const {applyBeveragesUpdate} = require("./menu-updates");
+const {applyBeveragesUpdate,separateCookiesAndChocolates} = require("./menu-updates");
 const { OrderStatusError, transitionOrder } = require("./order-status");
 const { FeedbackError, ensureFeedbackToken, feedbackUrl, submitFeedback } = require("./feedback");
 const { createCustomerHistory, customerKey } = require("./customer-history");
@@ -50,6 +50,7 @@ const KINDS = ["coffee", "chai", "cocoa", "cold", "bun", "toast", "avocado", "sa
 const MENU_FILE = path.join(DATA, "menu.json");
 function cleanMenu(m) {
   if (!Array.isArray(m) || !m.length || m.length > 30) throw "A menu needs 1 to 30 categories.";
+  m=separateCookiesAndChocolates(m);
   const seen = new Set();
   return m.map(g => {
     const c = String(g && g.c || "").trim().slice(0, 40);

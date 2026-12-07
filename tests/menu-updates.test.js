@@ -28,3 +28,13 @@ test('live bakery additions, current selling prices and pack sizes replace the r
  for(const n of ['Avocado Toast','Jumbo Bread','Brown Bread','Multigrain Bread','Focaccia Bread'])assert(!items.has(n));
  assert.equal(items.get('Veg Puff')[1],'veg roll');assert.equal(items.get('Veg Puff')[3],'bestseller');
 });
+test('combined saved cookies and chocolates split without changing owner prices or item identities',()=>{
+ const {separateCookiesAndChocolates}=require('../menu-updates');
+ const combined={c:'Cookies and Chocolates',s:'bakery',i:[['Chocolate Chip Cookie','250 g',247],['Almond Chocolate','6 pack',223],['Butter Cookie','250 g',181]]};
+ const original=JSON.stringify(combined),before={c:'Toast',s:'bakery',i:[]},after={c:'Brownies',s:'bakery',i:[]};
+ const result=separateCookiesAndChocolates([before,combined,after]);
+ assert.deepEqual(result.map(g=>g.c),['Toast','Cookies','Chocolates','Brownies']);
+ assert.deepEqual(result[1].i,[combined.i[0],combined.i[2]]);assert.deepEqual(result[2].i,[combined.i[1]]);
+ assert.equal(JSON.stringify(combined),original);assert.deepEqual(separateCookiesAndChocolates(result),result);
+ assert.equal(template.find(g=>g.c==='Cookies').i.length,6);assert.equal(template.find(g=>g.c==='Chocolates').i.length,3);
+});
