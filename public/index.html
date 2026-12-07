@@ -142,6 +142,8 @@ artSet('cake','dessert',[['Apple Crumble','apple'],['Lotus Cheesecake','biscoff'
 artSet('jar','jar',[['Italian Tiramisu','tiramisu'],['Chocolate Mousse','chocolate'],['Mango Mousse','mango'],['Strawberry Falooda','strawberry']]);
 artSet('sandwich','savoury',[['Veg Puff','veg'],['Paneer Puff','paneer'],['Peri Peri Croissant','croissant'],['Coleslaw Sandwich','sandwich'],['Veg Bruschetta','bruschetta'],['Peri Peri Fries','fries']]);
 artSet('toast','bread',[['Jumbo Bread','white'],['Multigrain Bread','grain'],['Brown Bread','brown'],['Focaccia Bread','focaccia']]);
+artSet('cake','tart',[['chocolate Tart','chocolate'],['Fruit Tart','fruit']]);
+artSet('bun','doughnut',[['white chocolate doughnut','white'],['dark chocolate doughnut','dark']]);
 artSet('cake','pastry',[['Dutch Chocolate Pastry','chocolate'],['Red Velvet Pastry','red'],['Chocolate Hazelnut Pastry','hazelnut'],['Fresh Fruit Pastry','fruit'],['Black Forest Pastry','forest']]);
 artSet('coffee','coffee',[['Espresso','espresso'],['Americano','americano'],['Cappuccino','cappuccino'],['Cafe Latte','latte']]);
 artSet('chai','tea',[['Masala Chai','masala'],['Lemon Tea','lemon']]);
@@ -235,6 +237,12 @@ function foodArt(a){
   if(f==='veg'||f==='paneer')body=`<path d="M17 70L${f==='veg'?'50 22 84 70':'20 26 80 30 83 71'}z" fill="#E0AC61" stroke="#BA8141" stroke-width="2"/>`+line(f==='veg'?'M28 62l22-29 24 29':'M27 36l45 27M27 63l43-27','#F3D199',3)+(f==='paneer'?'<rect x="43" y="43" width="15" height="12" rx="2" fill="#FFF1CA"/>':circle(49,53,5,'#72964D')+circle(60,60,3,'#D77F4C'));
   if(f==='sandwich')body='<path d="M16 43l37-23 32 25-34 24z" fill="#F0D6A2"/><path d="M17 48l33 25 34-22v13L50 83 17 60z" fill="#C99857"/>'+line('M22 46l29 20 28-17','#9CB377',6)+line('M23 52l27 19 26-15','#E3B4A2',4);
   if(f==='bruschetta')body='<path d="M16 52q5-21 36-23 30 0 32 20 0 20-35 25Q19 76 16 52" fill="#D3A469"/><ellipse cx="50" cy="49" rx="29" ry="15" fill="#F3DDB5"/>'+[[31,45],[46,38],[58,49],[68,42],[43,57]].map(([x,y])=>`<rect x="${x-4}" y="${y-4}" width="8" height="8" rx="1" fill="#C95F47"/>`+seed(x+4,y-3,'#63844B')).join('');
+ }else if(family==='tart'){
+  body='<path d="M18 49l8 25h48l8-25z" fill="#C99350"/><ellipse cx="50" cy="49" rx="32" ry="15" fill="#E9BE7D"/><ellipse cx="50" cy="48" rx="26" ry="11" fill="'+(f==='chocolate'?'#654332':'#F4DDA4')+'"/>'+line('M25 54l5 15M37 59l2 13M51 59v13M64 57l-2 15M75 53l-5 17','#B98443',2);
+  if(f==='chocolate')body+=line('M30 44l36 8M35 38l33 8','#A37856',2)+'<path d="M48 32l12 4-5 12-12-5z" fill="#4C3025"/>';
+  else body+=strawberry(42,36)+circle(58,42,5,'#786B9A')+circle(67,46,4,'#786B9A')+'<path d="M53 29l16 5-3 8-16-5z" fill="#E3B457"/>'+seed(32,42,'#789451',-25);
+ }else if(family==='doughnut'){
+  body='<ellipse cx="50" cy="56" rx="34" ry="23" fill="#CD9651"/><ellipse cx="50" cy="49" rx="34" ry="23" fill="#E3B575"/><ellipse cx="50" cy="46" rx="30" ry="19" fill="'+(f==='white'?'#F5E9CD':'#604032')+'"/><ellipse cx="50" cy="46" rx="10" ry="7" fill="#C48E4D"/><ellipse cx="50" cy="48" rx="6" ry="4" fill="#F1E5D2"/>'+line('M27 35l10 9M65 36l9 8M24 51l12 8M62 58l8-6',f==='white'?'#D8B77C':'#B4875E',2);
  }else if(family==='bread'){
   if(f==='focaccia')body='<path d="M15 39l58-9 13 11v30l-58 9-13-10z" fill="#C89550"/><path d="M15 39l58-9 13 11-58 10z" fill="#E5BD76"/>'+[[30,39],[45,37],[62,36],[73,40]].map(([x,y])=>circle(x,y,2,'#A9763E')+line(`M${x-3} ${y-5}l6 6`,'#62804A',1.5)).join('');
   else{body='<path d="M20 41q-5-22 14-22h33q18 1 14 22v34H20z" fill="'+(f==='brown'?'#9A704D':f==='grain'?'#B58D5D':'#D3A16A')+'"/><path d="M27 43q-6-17 10-17h13q14 0 9 17v27H27z" fill="'+(f==='brown'?'#C4A57B':f==='grain'?'#D8BE91':'#F4E3BE')+'"/>'+line('M64 29v40M71 30v37','#E7CA99',2);
@@ -289,7 +297,7 @@ function beveragePic(n){
 const pic=(n,kk)=>{
  if(BEVERAGE_ART[n])return beveragePic(n);
  const a=ITEM_ART[String(n).trim().toLowerCase().replace(/\s+/g,' ')];
- return a&&(!kk||kk===a.kind)?foodArt(a):genericPic(n,kk);
+ return a&&(!kk||kk===a.kind||['tart','doughnut'].includes(a.family))?foodArt(a):genericPic(n,kk);
 };
 
 const $=s=>document.querySelector(s),money=n=>"₹"+n;

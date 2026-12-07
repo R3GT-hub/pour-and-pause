@@ -7,7 +7,7 @@
       [
         "Butter Croissant",
         "",
-        69,
+        79,
         "",
         "bun",
         0,
@@ -16,7 +16,7 @@
       [
         "Chocolate Croissant",
         "",
-        79,
+        89,
         "",
         "bun",
         0,
@@ -25,7 +25,7 @@
       [
         "Apple Danish",
         "",
-        69,
+        79,
         "",
         "bun",
         0,
@@ -34,7 +34,7 @@
       [
         "Blueberry Danish",
         "",
-        69,
+        79,
         "",
         "bun",
         0,
@@ -43,7 +43,7 @@
       [
         "Cheese Danish",
         "",
-        79,
+        89,
         "",
         "bun",
         0,
@@ -52,7 +52,7 @@
       [
         "Cinnamon Roll",
         "",
-        69,
+        79,
         "",
         "bun",
         0,
@@ -68,7 +68,7 @@
       [
         "Double Chocolate Muffin",
         "",
-        59,
+        49,
         "",
         "cake",
         0,
@@ -77,7 +77,7 @@
       [
         "Banana Walnut Muffin",
         "",
-        59,
+        49,
         "",
         "cake",
         0,
@@ -93,7 +93,7 @@
       [
         "Banana Walnut Loaf",
         "400 g loaf",
-        100,
+        180,
         "",
         "cake",
         0,
@@ -102,7 +102,7 @@
       [
         "Marble Loaf",
         "400 g loaf",
-        100,
+        160,
         "",
         "cake",
         0,
@@ -111,7 +111,7 @@
       [
         "Lemon Loaf",
         "400 g loaf",
-        150,
+        160,
         "",
         "cake",
         0,
@@ -120,7 +120,7 @@
       [
         "Chocolate Loaf",
         "400 g loaf",
-        170,
+        200,
         "",
         "cake",
         0,
@@ -129,7 +129,7 @@
       [
         "Plum Loaf",
         "400 g loaf",
-        200,
+        240,
         "",
         "cake",
         0,
@@ -163,15 +163,6 @@
       [
         "Cheese Garlic Toast",
         "",
-        89,
-        "",
-        "toast",
-        0,
-        ""
-      ],
-      [
-        "Avocado Toast",
-        "",
         109,
         "",
         "toast",
@@ -187,8 +178,8 @@
     "i": [
       [
         "Chocolate Chip Cookie",
-        "200 g pack",
-        200,
+        "250 g pack",
+        240,
         "",
         "bun",
         0,
@@ -196,7 +187,7 @@
       ],
       [
         "Oatmeal Cookie",
-        "200 g pack",
+        "250 g pack",
         220,
         "",
         "bun",
@@ -205,8 +196,8 @@
       ],
       [
         "Butter Cookie",
-        "200 g pack",
-        200,
+        "250 g pack",
+        180,
         "",
         "bun",
         0,
@@ -214,8 +205,8 @@
       ],
       [
         "Coconut Cookie",
-        "200 g pack",
-        220,
+        "250 g pack",
+        200,
         "",
         "bun",
         0,
@@ -223,8 +214,8 @@
       ],
       [
         "Jeera Cookie",
-        "200 g pack",
-        220,
+        "250 g pack",
+        200,
         "",
         "bun",
         0,
@@ -232,8 +223,8 @@
       ],
       [
         "Pistachio Cookie",
-        "200 g pack",
-        200,
+        "250 g pack",
+        240,
         "",
         "bun",
         0,
@@ -242,7 +233,7 @@
       [
         "Almond Chocolate",
         "Pack of 6",
-        80,
+        220,
         "",
         "brownie",
         0,
@@ -251,7 +242,7 @@
       [
         "Coconut Chocolate",
         "Pack of 6",
-        60,
+        180,
         "",
         "brownie",
         0,
@@ -260,7 +251,7 @@
       [
         "Pistachio Chocolate",
         "Pack of 6",
-        100,
+        240,
         "",
         "brownie",
         0,
@@ -276,7 +267,7 @@
       [
         "Classic Chocolate Brownie",
         "100 g",
-        99,
+        79,
         "",
         "brownie",
         0,
@@ -285,7 +276,7 @@
       [
         "Walnut Brownie",
         "100 g",
-        99,
+        79,
         "",
         "brownie",
         0,
@@ -294,7 +285,7 @@
       [
         "Lotus Biscoff Caramel Brownie",
         "100 g",
-        119,
+        99,
         "",
         "brownie",
         0,
@@ -303,7 +294,7 @@
       [
         "Pistachio Caramelised Nuts Brownie",
         "100 g",
-        119,
+        99,
         "",
         "brownie",
         0,
@@ -328,7 +319,7 @@
       [
         "Lotus Cheesecake",
         "",
-        109,
+        119,
         "",
         "cake",
         0,
@@ -364,7 +355,7 @@
       [
         "Strawberry Tres Leches",
         "",
-        109,
+        119,
         "",
         "cake",
         0,
@@ -382,7 +373,7 @@
       [
         "Chocolate Pistachio Kunafa",
         "",
-        109,
+        119,
         "",
         "cake",
         0,
@@ -391,7 +382,7 @@
       [
         "Italian Tiramisu",
         "",
-        109,
+        119,
         "",
         "jar",
         0,
@@ -423,6 +414,24 @@
         "jar",
         0,
         "Jars"
+      ],
+      [
+        "chocolate Tart",
+        "",
+        49,
+        "",
+        "brownie",
+        0,
+        ""
+      ],
+      [
+        "Fruit Tart",
+        "",
+        49,
+        "",
+        "coffee",
+        0,
+        ""
       ]
     ]
   },
@@ -433,9 +442,9 @@
     "i": [
       [
         "Veg Puff",
-        "",
-        69,
-        "",
+        "veg roll",
+        59,
+        "bestseller",
         "sandwich",
         0,
         ""
@@ -443,7 +452,7 @@
       [
         "Paneer Puff",
         "",
-        79,
+        69,
         "",
         "sandwich",
         0,
@@ -461,7 +470,7 @@
       [
         "Coleslaw Sandwich",
         "",
-        99,
+        109,
         "",
         "sandwich",
         0,
@@ -470,7 +479,7 @@
       [
         "Veg Bruschetta",
         "",
-        99,
+        109,
         "",
         "sandwich",
         0,
@@ -488,49 +497,6 @@
     ]
   },
   {
-    "c": "Bread Collection",
-    "s": "bakery",
-    "tagline": "Your next great bite starts here.",
-    "i": [
-      [
-        "Jumbo Bread",
-        "450 g loaf",
-        140,
-        "",
-        "toast",
-        0,
-        ""
-      ],
-      [
-        "Multigrain Bread",
-        "450 g loaf",
-        180,
-        "",
-        "toast",
-        0,
-        ""
-      ],
-      [
-        "Brown Bread",
-        "450 g loaf",
-        120,
-        "",
-        "toast",
-        0,
-        ""
-      ],
-      [
-        "Focaccia Bread",
-        "450 g loaf",
-        200,
-        "",
-        "toast",
-        0,
-        ""
-      ]
-    ]
-  },
-  {
     "c": "Pastries",
     "s": "bakery",
     "tagline": "Layers of joy, one forkful at a time.",
@@ -538,7 +504,7 @@
       [
         "Dutch Chocolate Pastry",
         "",
-        99,
+        109,
         "",
         "cake",
         0,
@@ -556,7 +522,7 @@
       [
         "Chocolate Hazelnut Pastry",
         "",
-        109,
+        119,
         "",
         "cake",
         0,
@@ -565,7 +531,7 @@
       [
         "Fresh Fruit Pastry",
         "",
-        99,
+        89,
         "",
         "cake",
         0,
@@ -574,7 +540,7 @@
       [
         "Black Forest Pastry",
         "",
-        89,
+        59,
         "",
         "cake",
         0,
@@ -608,7 +574,7 @@
       [
         "Cappuccino",
         "Espresso with a soft, foamy finish.",
-        99,
+        89,
         "Hot",
         "coffee",
         0,
@@ -617,7 +583,7 @@
       [
         "Hazelnut Latte",
         "A smooth hot latte with hazelnut flavour.",
-        119,
+        109,
         "Hot",
         "coffee",
         0,
@@ -626,7 +592,7 @@
       [
         "Caramel Latte",
         "A smooth hot latte with caramel flavour.",
-        119,
+        109,
         "Hot",
         "coffee",
         0,
@@ -635,7 +601,7 @@
       [
         "Vanilla Latte",
         "A smooth hot latte with vanilla flavour.",
-        119,
+        109,
         "Hot",
         "coffee",
         0,
@@ -644,7 +610,7 @@
       [
         "Spanish Latte",
         "A mellow hot Spanish-style latte.",
-        119,
+        109,
         "Hot",
         "coffee",
         0,
@@ -660,7 +626,7 @@
       [
         "Classic Cold Coffee",
         "Your everyday coffee fix, chilled.",
-        89,
+        79,
         "Cold",
         "cold",
         0,
@@ -669,7 +635,7 @@
       [
         "Nutella Cold Coffee",
         "Chilled coffee with a Nutella twist.",
-        149,
+        129,
         "Cold",
         "cold",
         0,
@@ -678,7 +644,7 @@
       [
         "Blended Mocha",
         "Coffee and chocolate, blended together.",
-        119,
+        109,
         "Cold",
         "cold",
         0,
@@ -687,7 +653,7 @@
       [
         "Strawberry Cloud Coffee",
         "A soft strawberry twist on your coffee.",
-        119,
+        109,
         "Cold",
         "cold",
         0,
@@ -696,7 +662,7 @@
       [
         "Cranberry Cloud Coffee",
         "A bright cranberry twist on your coffee.",
-        119,
+        109,
         "Cold",
         "cold",
         0,
@@ -730,7 +696,7 @@
       [
         "Chocolate Caramel Frappe",
         "Chocolate comfort with caramel notes.",
-        119,
+        109,
         "Cold",
         "cold",
         0,
@@ -739,7 +705,7 @@
       [
         "Irish Mocha Frappe",
         "A blended mocha with Irish flavour notes.",
-        119,
+        109,
         "Cold",
         "cold",
         0,
@@ -748,7 +714,7 @@
       [
         "Blueberry Frappe",
         "A berry-bright blended treat.",
-        119,
+        99,
         "Cold",
         "cold",
         0,
@@ -766,7 +732,7 @@
       [
         "Hazelnut Frappe",
         "A nutty hazelnut take on frappe time.",
-        119,
+        129,
         "Cold",
         "cold",
         0,
@@ -775,7 +741,7 @@
       [
         "Biscoff Frappe",
         "A chilled sip with Biscoff warmth.",
-        149,
+        129,
         "Cold",
         "cold",
         0,
@@ -818,7 +784,7 @@
       [
         "Iced Honey Latte",
         "A mellow coffee moment with honey.",
-        119,
+        109,
         "Cold",
         "cold",
         0,
@@ -827,7 +793,7 @@
       [
         "Iced Caramel Latte",
         "Chilled coffee with a caramel finish.",
-        119,
+        109,
         "Cold",
         "cold",
         0,
@@ -836,7 +802,7 @@
       [
         "Salted Spanish Caramel Latte",
         "Spanish latte meets salted caramel.",
-        149,
+        129,
         "Cold",
         "cold",
         0,
@@ -845,7 +811,7 @@
       [
         "Salted Caramel Vanilla Latte",
         "Salted caramel with a vanilla finish.",
-        149,
+        129,
         "Cold",
         "cold",
         0,
@@ -861,7 +827,7 @@
       [
         "Coconut Iced Coffee",
         "Your coffee moment, with a coconut twist.",
-        159,
+        149,
         "Cold",
         "cold",
         0,
@@ -870,7 +836,7 @@
       [
         "Orange Espresso Tonic",
         "Bright orange, bold coffee and tonic fizz.",
-        159,
+        149,
         "Cold",
         "cold",
         0,
@@ -879,7 +845,7 @@
       [
         "Vietnamese Iced Coffee",
         "A rich, chilled Vietnamese-style coffee.",
-        159,
+        149,
         "Cold",
         "cold",
         0,
@@ -888,7 +854,7 @@
       [
         "Cinnamon Cold Brew",
         "Slow-brewed coffee with cinnamon notes.",
-        159,
+        149,
         "Cold",
         "cold",
         0,
@@ -897,7 +863,7 @@
       [
         "Ginger Espresso",
         "Bold espresso with a warming ginger kick.",
-        159,
+        149,
         "Cold",
         "cold",
         0,
@@ -917,6 +883,31 @@
         "Coming soon",
         "cold",
         1,
+        ""
+      ]
+    ]
+  },
+  {
+    "c": "Doughnut",
+    "s": "bakery",
+    "tagline": "stressed, blessed,and doughnut obsessed",
+    "i": [
+      [
+        "white chocolate doughnut",
+        "",
+        59,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "dark chocolate doughnut",
+        "",
+        59,
+        "",
+        "bun",
+        0,
         ""
       ]
     ]

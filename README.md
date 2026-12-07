@@ -52,9 +52,9 @@ New orders do not store a table number. The guest page, owner dashboard and CSV 
 The customer home page offers Bakery (/bakery) and Beverages (/beverages).
 Both pages retain the item cards, category filters, ordering and Stop/Resume behaviour.
 The cart is shared between pages in the same browser tab. Jars is within Desserts.
-The bundled menu contains 57 bakery items, 32 orderable beverage variants and a disabled Matcha coming-soon item. Hot latte flavours and Nutella/peanut-butter iced lattes are separate entries so order cards and receipts identify the selected flavour.
-Confirmed sizes: loaves 400 g, cookie packs 200 g, breads 450 g, brownies 100 g.
-Chocolate packs contain 6 pieces: Almond INR 80, Coconut INR 60, Pistachio INR 100.
+The bundled menu contains 56 bakery items, 32 orderable beverage variants and a disabled Matcha coming-soon item. Hot latte flavours and Nutella/peanut-butter iced lattes are separate entries so order cards and receipts identify the selected flavour.
+Confirmed sizes: loaves 400 g, cookie packs 250 g, brownies 100 g. The Bread Collection is no longer on the current menu.
+Chocolate packs contain 6 pieces: Almond INR 220, Coconut INR 180, Pistachio INR 240.
 No cost prices are included in the public menu data.
 
 ### Apply the new menu on an existing deployment
@@ -218,7 +218,7 @@ Deploy **all** of `server.js`, new `order-entry.js`, `order-status.js`, `public/
 
 The old sample drinks are removed. Categories are Hot Coffee, Cold Coffees, Frappe, Iced Lattes, Signature and Matcha. Confirmed prices are used for customer checkout and the owner’s manual-order form. Items remain sorted from lowest to highest price within each category. All drinks have local SVG illustrations; unavailable Matcha cannot be added or ordered through the API.
 
-Hot lattes are Hazelnut, Caramel, Vanilla and Spanish at INR 119 each. The INR 99 flavoured iced latte is offered as separate Nutella and Peanut Butter items. Other drink prices match the supplied menu. This creates 32 priced variants from the 28 printed menu lines. Bakery content is unchanged. Existing orders and their saved line amounts are not repriced or deleted; retired drinks may still appear in historical records. Retired or unavailable saved-cart entries are removed when the menu loads.
+Hot lattes are Hazelnut, Caramel, Vanilla and Spanish at INR 109 each. The INR 99 flavoured iced latte is offered as separate Nutella and Peanut Butter items. Other drink prices match the supplied menu. This creates 32 priced variants from the 28 printed menu lines. The bakery catalog follows the live snapshot described below. Existing orders and their saved line amounts are not repriced or deleted; retired drinks may still appear in historical records. Retired or unavailable saved-cart entries are removed when the menu loads.
 
 The one-time update writes the saved menu atomically before marking the update complete. An interrupted marker write can be retried; the original backup is kept. An unreadable saved menu or marker stops startup rather than overwriting custom menu data. Later owner menu edits persist normally.
 
@@ -230,3 +230,12 @@ Deploy `menu.json`, new `menu-updates.js`, `server.js`, `public/index.html`, `pu
 The Beverages Signature filter has an accent border and selected colour. Its section is framed with a warm gold-toned background; all five drinks carry a **BnB Signature** badge. Light and dark themes are supported. The decoration is tied to the beverages category named Signature, so filters, prices, availability and cart behaviour continue to use the menu data. The Bakery page has no signature decoration. This update also corrects a drink-garnish condition that had accidentally been inserted into the bakery cookie illustration renderer.
 
 Deploy the updated `public/index.html` for this visual change. If the confirmed beverages update is not yet deployed, include all files listed in that update, especially `menu.json`, `menu-updates.js` and `server.js`. No new dependencies or settings are required.
+
+
+## Live menu snapshot - 7 December 2026
+
+The bundled `menu.json` is synced directly from https://bake-n-bliss.up.railway.app/api/menu. It contains 56 bakery products, 32 orderable beverage variants and the disabled Matcha placeholder (89 records total). All live names, descriptions, tags, pack sizes, availability and selling prices are retained. Cookie packs are 250 g; Signatures are INR 149 each. The four new products are chocolate Tart / Fruit Tart (INR 49 each), and white chocolate doughnut / dark chocolate doughnut (INR 59 each). They have distinct inline SVG illustrations. Avocado Toast and the Bread Collection are removed from the bundled menu.
+
+The new products were already present in the live server’s saved menu when fetched. This update synchronizes the code’s deployment template and PDF; it does not insert duplicate records or change existing orders. The live saved menu remains authoritative on redeployment. Keep the existing beverages-update marker file on the data volume to preserve later owner edits. Fresh installations start from this current template; normal redeployments retain the existing owner-managed menu. No additional data migration is required for the current live site.
+
+Deploy changed `menu.json`, `public/index.html`, `tests/menu-updates.test.js` and README. Keep all previously deployed modules, especially `menu-updates.js`, `server.js` and manual-order dependencies. Run `npm test` before pushing. Existing order item amounts, repeat customer history, expenses and feedback are untouched. No new dependencies or Railway settings are required. Do not load the full template in the owner dashboard simply to deploy the illustration changes.
