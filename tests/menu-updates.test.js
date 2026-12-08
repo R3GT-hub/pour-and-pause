@@ -22,7 +22,7 @@ test('interrupted marker write can be retried without losing the original menu b
 test('invalid marker is not silently treated as an unapplied update',()=>fixture(dir=>{fs.writeFileSync(path.join(dir,VERSION+'.applied'),'invalid');assert.throws(()=>applyBeveragesUpdate(dir,template,template),/Invalid/)}));
 
 test('live bakery additions, current selling prices and pack sizes replace the retired menu',()=>{
- const bakery=template.filter(g=>g.s==='bakery').flatMap(g=>g.i),items=new Map(bakery.map(i=>[i[0],i]));assert.equal(bakery.length,56);
+ const bakery=template.filter(g=>g.s==='bakery').flatMap(g=>g.i),items=new Map(bakery.map(i=>[i[0],i]));assert.equal(bakery.length,59);
  for(const [n,p] of [['chocolate Tart',49],['Fruit Tart',49],['white chocolate doughnut',59],['dark chocolate doughnut',59],['Butter Croissant',79],['Chocolate Croissant',89],['Double Chocolate Muffin',49],['Banana Walnut Loaf',180],['Marble Loaf',160],['Plum Loaf',240],['Cheese Garlic Toast',109],['Almond Chocolate',220],['Pistachio Chocolate',240]])assert.equal(items.get(n)?.[2],p,n);
  for(const n of ['Chocolate Chip Cookie','Oatmeal Cookie','Butter Cookie','Coconut Cookie','Jeera Cookie','Pistachio Cookie'])assert.equal(items.get(n)[1],'250 g pack');
  for(const n of ['Avocado Toast','Jumbo Bread','Brown Bread','Multigrain Bread','Focaccia Bread'])assert(!items.has(n));
@@ -38,3 +38,25 @@ test('combined saved cookies and chocolates split without changing owner prices 
  assert.equal(JSON.stringify(combined),original);assert.deepEqual(separateCookiesAndChocolates(result),result);
  assert.equal(template.find(g=>g.c==='Cookies').i.length,6);assert.equal(template.find(g=>g.c==='Chocolates').i.length,3);
 });
+test('baklava is added to existing saved menus once without replacing owner changes',()=>fixture(dir=>{
+ const {applyBaklavaUpdate,BAKLAVA_VERSION}=require('../menu-updates');
+ const old=[{c:'My Coffee',s:'beverages',i:[['Custom Coffee','',123,'','coffee',0]]}];
+ const file=path.join(dir,'menu.json');fs.writeFileSync(file,JSON.stringify(old));
+ const next=applyBaklavaUpdate(dir,old,template),baklava=next.find(g=>g.c==='Baklava');
+ assert.deepEqual(baklava.i.map(i=>[i[0],i[2]]),[['Turkish Pistachio Baklava',1130],['Nutella Dry Fruit Baklava',950],['Mix Nuts Baklava',780]]);
+ assert(baklava.i.every(i=>i[1].startsWith('500 g / ')));
+ assert.deepEqual(next[1],old[0]);assert.deepEqual(JSON.parse(fs.readFileSync(file+'.before-'+BAKLAVA_VERSION)),old);
+ baklava.i[0][2]=1190;baklava.i[1][5]=1;baklava.i.pop();
+ fs.writeFileSync(file,JSON.stringify(next));
+ assert.deepEqual(applyBaklavaUpdate(dir,JSON.parse(fs.readFileSync(file)),template),next);
+}));
+test('baklava update retries preserve existing products and original backup, and reject corrupt markers',()=>fixture(dir=>{
+ const {applyBaklavaUpdate,BAKLAVA_VERSION}=require('../menu-updates');
+ const group=template.find(g=>g.c==='Baklava'),saved=[{...group,i:[[...group.i[0]]]}];saved[0].i[0][2]=1200;
+ const file=path.join(dir,'menu.json');fs.writeFileSync(file,JSON.stringify(saved));
+ const next=applyBaklavaUpdate(dir,saved,template);assert.equal(next[0].i.length,3);assert.equal(next[0].i[0][2],1200);
+ fs.unlinkSync(path.join(dir,BAKLAVA_VERSION+'.applied'));
+ const retry=applyBaklavaUpdate(dir,next,template);assert.deepEqual(retry,next);assert.deepEqual(JSON.parse(fs.readFileSync(file+'.before-'+BAKLAVA_VERSION)),saved);
+ fs.writeFileSync(path.join(dir,BAKLAVA_VERSION+'.applied'),'corrupt');
+ assert.throws(()=>applyBaklavaUpdate(dir,retry,template),/Invalid baklava update marker/);
+}));

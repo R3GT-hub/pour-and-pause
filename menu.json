@@ -556,6 +556,40 @@
     ]
   },
   {
+    "c": "Baklava",
+    "s": "bakery",
+    "tagline": "Golden layers. A little luxury.",
+    "i": [
+      [
+        "Turkish Pistachio Baklava",
+        "500 g / Golden filo layers with a pistachio filling.",
+        1130,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Nutella Dry Fruit Baklava",
+        "500 g / Crisp filo with Nutella and dry fruit.",
+        950,
+        "",
+        "bun",
+        0,
+        ""
+      ],
+      [
+        "Mix Nuts Baklava",
+        "500 g / Golden filo layers with a mixed-nut filling.",
+        780,
+        "",
+        "bun",
+        0,
+        ""
+      ]
+    ]
+  },
+  {
     "c": "Hot Coffee",
     "s": "beverages",
     "tagline": "Warm cups. Familiar comforts.",

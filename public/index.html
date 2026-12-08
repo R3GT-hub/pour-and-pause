@@ -295,6 +295,14 @@ function beveragePic(n){
 }
 
 const pic=(n,kk)=>{
+ if(/baklava$/i.test(n)){
+  const nut=/pistachio/i.test(n)?'#789044':/nutella/i.test(n)?'#66402F':'#A98148';
+  const pieces=/pistachio/i.test(n)?3:/nutella/i.test(n)?2:4;
+  let layers='';for(let j=0;j<pieces;j++){const x=12+(j%2)*35,y=18+Math.floor(j/2)*30;
+   layers+=`<path d="M${x} ${y+8}l27-6 8 15-27 7z" fill="#C48A38"/><path d="M${x} ${y}l27-6 8 15-27 7z" fill="#E8BD6C" stroke="#AC7532"/><path d="M${x+3} ${y+12}l27-6m-25 9 27-6" stroke="#F8DA95" stroke-width="2"/><path d="M${x+7} ${y+3}l6 2m4-6 5 3m-8 3 5 2m4-7 4 2" stroke="${nut}" stroke-width="3"/>`;
+  }
+  return `<div class="pic item-art" style="background:#F0E6CD"><svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true"><ellipse cx="50" cy="77" rx="39" ry="10" fill="#E1D4B5"/>${layers}</svg></div>`;
+ }
  if(BEVERAGE_ART[n])return beveragePic(n);
  const a=ITEM_ART[String(n).trim().toLowerCase().replace(/\s+/g,' ')];
  return a&&(!kk||kk===a.kind||['tart','doughnut'].includes(a.family))?foodArt(a):genericPic(n,kk);
@@ -312,21 +320,24 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 function tabs(){
  const groups=visibleMenu();
  const filters=[{name:'All',value:-1},...groups.flatMap((g,i)=>[{name:g.c,value:i},...(g.i.some(x=>x[6]==='Jars')?[{name:'Jars',value:'jars'}]:[])])];
- $("#tabs").innerHTML=filters.map(f=>`<button class="${f.name==='Signature'?'signature-tab':''}" aria-pressed="${String(f.value)===String(cat)}" data-i="${f.value}">${esc(f.name)}</button>`).join('');
+ $("#tabs").innerHTML=filters.map(f=>`<button class="${['Signature','Baklava'].includes(f.name)?'signature-tab':''}" aria-pressed="${String(f.value)===String(cat)}" data-i="${f.value}">${esc(f.name)}</button>`).join('');
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{cat=b.dataset.i==='jars'?'jars':+b.dataset.i;tabs();list()});
 }
 function ctl(n){if(!acceptingOrders)return '<span class="soldout">'+(orderingKnown?'Orders paused':'Ordering unavailable')+'</span>';const q=cart[n]||0,e=esc(n);return q?`<button data-a="-" data-n="${e}" aria-label="Remove one ${e}">−</button><b>${q}</b><button data-a="+" data-n="${e}" aria-label="Add one ${e}">+</button>`:`<button class="add" data-a="+" data-n="${e}">Add</button>`}
 const isSignatureGroup=g=>g.s==='beverages'&&g.c.trim().toLowerCase()==='signature';
+const isBaklavaGroup=g=>g.s==='bakery'&&g.c==='Baklava';
+const isFeaturedGroup=g=>isSignatureGroup(g)||isBaklavaGroup(g);
+const isBaklavaItem=n=>MENU.some(g=>isBaklavaGroup(g)&&g.i.some(i=>i[0]===n));
 const isSignatureItem=n=>MENU.some(g=>isSignatureGroup(g)&&g.i.some(i=>i[0]===n));
 const itemTitle=n=>String(n).replace(/(^|\s)(\S)/g,(_,space,letter)=>space+letter.toUpperCase());
-const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div>${isSignatureItem(n)?'<span class="signature-badge">BnB Signature</span>':''}<h3>${esc(itemTitle(n))}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
+const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div>${isBaklavaItem(n)?'<span class="signature-badge">BnB Baklava · 500 g</span>':isSignatureItem(n)?'<span class="signature-badge">BnB Signature</span>':''}<h3>${esc(itemTitle(n))}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
 function list(){
  if(home){$("#list").innerHTML=`<h2 class="sec">What are you craving?</h2><div class="choices"><a class="choice" href="/bakery">${pic('Bakery','bun')}<h2>Bakery</h2><p>Flaky bakes, sweet treats and golden bites.</p><strong>Explore bakery →</strong></a><a class="choice" href="/beverages">${pic('Beverages','coffee')}<h2>Beverages</h2><p>Warm cups, cool sips and better pauses.</p><strong>Explore beverages →</strong></a></div>`;bar();return;}
  const groups=visibleMenu();
  if(cat==='jars'){$("#list").innerHTML='<h2 class="sec">Jars</h2><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+groups.flatMap(g=>g.i).filter(x=>x[6]==='Jars').sort(byPrice).map(card).join('');}
  else{$("#list").innerHTML=(cat<0?groups:groups[cat]?[groups[cat]]:[]).map(g=>{
  const jars=g.i.filter(x=>x[6]==='Jars'),main=g.i.filter(x=>x[6]!=='Jars');
- return `${isSignatureGroup(g)?'<section class="signature-section" aria-label="BnB signature drinks"><span class="signature-kicker">THE BnB COLLECTION</span>':''}<h2 class="sec">${esc(g.c)}</h2>${g.tagline?`<p class="category-line">${esc(g.tagline)}</p>`:''}`+main.map(card).join('')+(jars.length?'<h3 class="subheading">Jars</h3><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+jars.map(card).join(''):'')+(isSignatureGroup(g)?'</section>':'');
+ return `${isFeaturedGroup(g)?'<section class="signature-section" aria-label="BnB featured collection"><span class="signature-kicker">THE BnB COLLECTION</span>':''}<h2 class="sec">${esc(g.c)}</h2>${g.tagline?`<p class="category-line">${esc(g.tagline)}</p>`:''}`+main.map(card).join('')+(jars.length?'<h3 class="subheading">Jars</h3><p class="category-line">Little jars. Big spoonfuls of bliss.</p>'+jars.map(card).join(''):'')+(isFeaturedGroup(g)?'</section>':'');
  }).join('');}
  bar();
 }
