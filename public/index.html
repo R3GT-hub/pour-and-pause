@@ -6,7 +6,7 @@
 <title>Bake n Bliss</title>
 <link rel="icon" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F5EEDD;--ink:#3B2A20;--card:#FFFBF2;--accent:#A0452A;--accent-ink:#fff;--blue:#A0452A;--sun:#E8C77B;--muted:#7A6558;--line:#E0D2B8;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -78,6 +78,42 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .qr-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.qr-dialog .sheet{padding:18px 18px 22px}.qr-dialog .qr-url{margin:8px 0 14px}.qr-dialog .cta{background:#3B2A20;color:#FFFBF2}.qr-dialog .ghost{background:transparent;color:#3B2A20;border-color:#3B2A20}
 .item{grid-template-columns:92px minmax(0,1fr) auto}.item-art{width:92px;height:92px}.item-art svg{display:block;width:88px;height:88px}.item h3{overflow-wrap:anywhere}.item>div{min-width:0}@media(max-width:480px){.item{grid-template-columns:84px minmax(0,1fr) auto}.item-art{width:84px;height:84px}.item-art svg{width:82px;height:82px}}
 .signature-section{margin:24px 0;padding:20px 14px 8px;border:1.5px solid #A08452;border-radius:22px;background:#EFE5CC}.signature-kicker{display:block;font-size:11px;font-weight:700;letter-spacing:.16em;color:#735323;margin-bottom:8px}.signature-section .sec{margin-top:0}.signature-section .item{border:1px solid #D6C39C;box-shadow:none}.signature-badge{display:inline-block;border-radius:20px;background:#765528;color:#FFF9ED;padding:3px 9px;font-size:10px;font-weight:700;letter-spacing:.04em;margin-bottom:6px}#tabs .signature-tab{border:1.5px solid #A08452;font-weight:700}#tabs .signature-tab[aria-pressed="true"]{background:#765528;color:#FFF9ED}@media(prefers-color-scheme:dark){.signature-section{background:#33291C;border-color:#BDA16A}.signature-kicker{color:#E9CF95}.signature-section .item{border-color:#6C5736}.signature-badge{background:#E2C58B;color:#332516}#tabs .signature-tab[aria-pressed="true"]{background:#E2C58B;color:#332516}}
+
+/* Mobile menu: clear reading order, balanced imagery and consistent controls. */
+.item-details{display:contents}
+@media(max-width:600px){
+ .wrap{padding-left:16px;padding-right:16px}
+ .hero{padding:28px 0 28px;border-radius:0 0 24px 24px}
+ .brand{margin-bottom:22px;font-family:"DM Sans",system-ui,sans-serif;font-size:17px}.logo{width:40px;height:40px}
+ .hero h1{font-size:40px;line-height:1.08;letter-spacing:-.035em;max-width:11ch}.hero p{font-size:15px;line-height:1.6;margin:14px 0 16px}
+ .meta{font-size:12px;gap:5px 16px;margin-top:14px}.qr-trigger{font:600 13px/1.4 "DM Sans",system-ui,sans-serif;padding:10px 14px;margin-top:16px;min-height:42px}
+ nav .wrap{gap:8px;padding:10px 16px;scrollbar-width:none}nav .wrap::-webkit-scrollbar{display:none}
+ nav button{font:500 13px/1.4 "DM Sans",system-ui,sans-serif;padding:9px 14px;min-height:38px;border-width:1px}
+ .section-links{gap:8px;padding-top:16px}.section-links a{font-size:12px;font-weight:600;padding:7px 12px}
+ .list{padding-top:4px}.sec{font:700 23px/1.25 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;margin:24px 0 6px}
+ .category-line{font-size:12px;line-height:1.5;margin:0 0 14px}.subheading{font:700 19px/1.3 "DM Sans",system-ui,sans-serif;margin:22px 0 6px}
+ .item{grid-template-columns:minmax(0,1fr) 96px;grid-template-areas:"copy image" "copy controls";align-items:start;gap:8px 16px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:16px;box-shadow:none}
+ .item .item-details{grid-area:copy;display:flex;flex-direction:column;gap:10px;min-width:0;align-self:start}
+ .item .item-copy{min-width:0}
+ .item h3{font:600 16px/1.35 "DM Sans",system-ui,sans-serif;letter-spacing:-.02em;overflow-wrap:normal;word-break:normal}
+ .item p{font:400 12px/1.55 "DM Sans",system-ui,sans-serif;margin:6px 0 0;overflow-wrap:break-word}
+ .item>.pic{grid-area:image;grid-row:auto;width:96px;height:72px;border-radius:12px;align-self:start;overflow:hidden}
+ .item>.pic svg{width:68px;height:68px;max-width:100%;max-height:100%}
+ .item .item-details>.price{align-self:flex-start;text-align:left;font:700 16px/1.35 "DM Sans",system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);min-width:0}
+ .item>.qty{grid-area:controls;justify-self:stretch;align-self:center;justify-content:space-between;gap:0;min-height:44px}
+ .item>.qty button{flex:none;width:32px;height:44px;border:0;border-radius:8px;background:transparent;font:600 20px/1 "DM Sans",system-ui,sans-serif;color:var(--blue)}
+ .item>.qty:has(button){border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+ .item>.qty button.add{width:100%;min-height:44px;padding:0 12px;background:var(--accent);color:#fff;border:0;border-radius:9px;font:600 13px/1 "DM Sans",system-ui,sans-serif}
+ .item>.qty b{min-width:20px;font:600 13px/1 "DM Sans",system-ui,sans-serif;color:var(--ink)}
+ .item .tag{display:table;margin:6px 0 0;padding:2px 6px;font:600 10px/1.4 "DM Sans",system-ui,sans-serif;vertical-align:baseline;border-radius:4px;letter-spacing:0}
+ .item .signature-badge{font:600 9px/1.4 "DM Sans",system-ui,sans-serif;letter-spacing:.01em;padding:3px 6px;margin-bottom:6px;border-radius:5px}
+ .item .soldout{display:block;max-width:100%;font:500 10px/1.4 "DM Sans",system-ui,sans-serif;border:0;padding:0;text-align:center;white-space:normal}
+ .signature-section{margin:24px 0;padding:16px 10px 2px;border-radius:18px}.signature-kicker{font-size:9px;letter-spacing:.14em;margin-bottom:6px}.signature-section .sec{margin-top:0}.signature-section .item{padding:12px;gap:8px 12px}
+ .choices{gap:12px;margin:18px 0}.choice{display:grid;grid-template-columns:64px 1fr;column-gap:16px;border-radius:16px;padding:18px;box-shadow:none}.choice .pic{grid-column:1;grid-row:1 / 4;width:64px;height:64px;margin:0;align-self:center;border-radius:12px}.choice .pic svg{width:58px;height:58px}.choice h2{grid-column:2;font:700 22px/1.2 "DM Sans",system-ui,sans-serif}.choice p{grid-column:2;font-size:12px;line-height:1.5;margin:6px 0 8px}.choice strong{grid-column:2;font-size:12px}
+ .bar{padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}.bar button{font:600 14px/1.4 "DM Sans",system-ui,sans-serif;padding:14px 16px;border-radius:12px}
+}
+@media(max-width:360px){.item{grid-template-columns:minmax(0,1fr) 88px;gap:8px 12px;padding:12px}.item>.pic{width:88px;height:72px}.item h3{font-size:15px}.signature-section .item{padding:10px;gap:10px}.signature-section{padding-left:8px;padding-right:8px}}
+
 </style>
 </head>
 <body>
@@ -329,8 +365,76 @@ const isBaklavaGroup=g=>g.s==='bakery'&&g.c==='Baklava';
 const isFeaturedGroup=g=>isSignatureGroup(g)||isBaklavaGroup(g);
 const isBaklavaItem=n=>MENU.some(g=>isBaklavaGroup(g)&&g.i.some(i=>i[0]===n));
 const isSignatureItem=n=>MENU.some(g=>isSignatureGroup(g)&&g.i.some(i=>i[0]===n));
+const BAKERY_DESCRIPTIONS={
+ "butter croissant": "Golden, flaky layers with a buttery finish.",
+ "chocolate croissant": "Flaky pastry with a chocolate centre.",
+ "apple danish": "Buttery layers, mellow apple sweetness.",
+ "blueberry danish": "A berry-bright bite in a flaky pastry shell.",
+ "cheese danish": "Creamy, cheesy comfort in every layer.",
+ "cinnamon roll": "Soft swirls with a warm cinnamon hug.",
+ "double chocolate muffin": "A soft chocolate bake, doubled down.",
+ "banana walnut muffin": "Mellow banana with a nutty walnut crunch.",
+ "banana walnut loaf": "Banana comfort with a walnut crunch.",
+ "marble loaf": "Chocolate and vanilla, all swirled up.",
+ "lemon loaf": "A soft slice with a bright citrus lift.",
+ "chocolate loaf": "Deep chocolate flavour, slice after slice.",
+ "plum loaf": "A rich, fruity bake for slow little breaks.",
+ "caramelized banana french toast": "Golden toast meets caramelised banana.",
+ "lemon blueberry french toast": "A zesty, berry-bright take on French toast.",
+ "cheese garlic toast": "Toasty edges, melty cheese, garlicky joy.",
+ "chocolate chip cookie": "Chocolate-chip comfort, made for sharing.",
+ "oatmeal cookie": "An oaty, cosy bite for your snack break.",
+ "butter cookie": "A classic buttery bite. Simple. So good.",
+ "coconut cookie": "A sweet coconut twist on cookie time.",
+ "jeera cookie": "A savoury cumin bite for your chai break.",
+ "pistachio cookie": "Nutty pistachio in a feel-good cookie.",
+ "almond chocolate": "Chocolate with a nutty almond crunch.",
+ "coconut chocolate": "Sweet coconut meets chocolate comfort.",
+ "pistachio chocolate": "Chocolate with a pistachio kind of crunch.",
+ "classic chocolate brownie": "Rich chocolate. Fudgy little happiness.",
+ "walnut brownie": "Chocolate comfort with a walnut crunch.",
+ "lotus biscoff caramel brownie": "Biscoff spice, caramel notes, brownie bliss.",
+ "pistachio caramelised nuts brownie": "A chocolate bite with a nutty caramel twist.",
+ "apple crumble": "Soft apple sweetness with a crumbly finish.",
+ "lotus cheesecake": "Creamy cheesecake with Biscoff warmth.",
+ "blueberry cheesecake": "Creamy, tangy and beautifully berry-bright.",
+ "strawberry cheesecake": "Strawberry sweetness meets creamy comfort.",
+ "chocolate lava": "A warm chocolate moment with a molten heart.",
+ "strawberry tres leches": "A milky-soft cake with strawberry sweetness.",
+ "dubai chocolate pie": "A chocolate-forward slice of indulgence.",
+ "chocolate pistachio kunafa": "Chocolate, pistachio and a crisp kunafa bite.",
+ "italian tiramisu": "Coffee-kissed layers with a cocoa finish.",
+ "chocolate mousse": "Light, airy and all about the chocolate.",
+ "mango mousse": "A light, dreamy spoonful of mango.",
+ "strawberry falooda": "A chilled, sweet strawberry treat.",
+ "chocolate tart": "A chocolate-filled little pastry treat.",
+ "fruit tart": "A sweet tart with a fruity finish.",
+ "veg puff": "Veg roll with a savoury filling.",
+ "paneer puff": "Golden pastry with a comforting paneer bite.",
+ "peri peri croissant": "Buttery layers with a spicy peri peri kick.",
+ "coleslaw sandwich": "Creamy, crunchy comfort between slices.",
+ "veg bruschetta": "Crisp toast topped with colourful veg.",
+ "peri peri fries": "Crisp fries with a bold peri peri kick.",
+ "dutch chocolate pastry": "Deep chocolate layers for cocoa lovers.",
+ "red velvet pastry": "Soft red velvet with a creamy finish.",
+ "chocolate hazelnut pastry": "Chocolate layers with a hazelnut twist.",
+ "fresh fruit pastry": "Soft cake with a fresh, fruity finish.",
+ "black forest pastry": "Chocolate layers with a cherry twist.",
+ "white chocolate doughnut": "A soft doughnut with white chocolate.",
+ "dark chocolate doughnut": "A soft doughnut with dark chocolate.",
+ "turkish pistachio baklava": "Golden filo layers with a pistachio filling.",
+ "nutella dry fruit baklava": "Crisp filo with Nutella and dry fruit.",
+ "mix nuts baklava": "Golden filo layers with a mixed-nut filling."
+};
+function itemDescription(n,d){
+ const saved=String(d||'').trim(),line=BAKERY_DESCRIPTIONS[String(n).trim().toLowerCase()];
+ if(!line)return saved;
+ if(!saved||/^veg roll$/i.test(saved))return line;
+ if(/^(?:\d+\s*g(?:\s+(?:loaf|pack))?|pack of \d+)$/i.test(saved))return saved+' / '+line;
+ return saved;
+}
 const itemTitle=n=>String(n).replace(/(^|\s)(\S)/g,(_,space,letter)=>space+letter.toUpperCase());
-const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div>${isBaklavaItem(n)?'<span class="signature-badge">BnB Baklava · 500 g</span>':isSignatureItem(n)?'<span class="signature-badge">BnB Signature</span>':''}<h3>${esc(itemTitle(n))}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(d)}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
+const card=([n,d,p,t,k,out])=>`<div class="item${out?" out":""}">${pic(n,k)}<div class="item-details"><div class="item-copy">${isBaklavaItem(n)?'<span class="signature-badge">BnB Baklava · 500 g</span>':isSignatureItem(n)?'<span class="signature-badge">BnB Signature</span>':''}<h3>${esc(itemTitle(n))}${t?`<span class="tag">${esc(t)}</span>`:""}</h3><p>${esc(itemDescription(n,d))}</p></div><div class="price">${p===null?"Coming soon":money(p)}</div></div><div class="qty">${out?'<span class="soldout">Unavailable</span>':ctl(n)}</div></div>`;
 function list(){
  if(home){$("#list").innerHTML=`<h2 class="sec">What are you craving?</h2><div class="choices"><a class="choice" href="/bakery">${pic('Bakery','bun')}<h2>Bakery</h2><p>Flaky bakes, sweet treats and golden bites.</p><strong>Explore bakery →</strong></a><a class="choice" href="/beverages">${pic('Beverages','coffee')}<h2>Beverages</h2><p>Warm cups, cool sips and better pauses.</p><strong>Explore beverages →</strong></a></div>`;bar();return;}
  const groups=visibleMenu();
