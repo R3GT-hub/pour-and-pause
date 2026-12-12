@@ -16,7 +16,7 @@ test('real server serves every homepage image, including the new hero asset', {t
   const homepage=await fetch(base);assert.equal(homepage.status,200);
   const html=await homepage.text();
   const assets=new Set([...html.matchAll(/src=["'](\/[^"']+\.png(?:\?[^"']*)?)["']/g)].map(m=>m[1]));
-  assert(assets.has('/hero-bnb.png'));
+  for(const image of ['/hero-bnb.png','/hero-bakery.png','/hero-beverages.png'])assert(assets.has(image),image);
   for(const asset of assets){
    const response=await fetch(base+asset);assert.equal(response.status,200,asset);
    assert.equal(response.headers.get('content-type'),'image/png',asset);

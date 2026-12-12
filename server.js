@@ -119,7 +119,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" });
       return fs.createReadStream(path.join(__dirname, "public", "menu-qr.png")).pipe(res);
     }
-    if (m == "GET" && ["/logo.png", "/hero-bnb.png"].includes(p)) { res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" }); return fs.createReadStream(path.join(__dirname, "public", p.slice(1))).pipe(res); }
+    if (m == "GET" && ["/logo.png", "/hero-bnb.png", "/hero-bakery.png", "/hero-beverages.png"].includes(p)) { res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" }); return fs.createReadStream(path.join(__dirname, "public", p.slice(1))).pipe(res); }
     if (m == "GET" && p == "/health") return json(res, 200, { ok: true });
     if (m == "GET" && p == "/api/menu-template") {
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
