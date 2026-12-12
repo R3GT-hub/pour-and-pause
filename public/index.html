@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#F5EEDD">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1F1612">
 <title>Bake n Bliss</title>
 <link rel="icon" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:only light;--bg:#F5EEDD;--ink:#3B2A20;--card:#FFFBF2;--accent:#A0452A;--accent-ink:#fff;--blue:#A0452A;--sun:#E8C77B;--muted:#7A6558;--line:#E0D2B8;
+:root{color-scheme:dark;--bg:#1F1612;--ink:#F3E9D6;--card:#2C201A;--accent:#A0452A;--accent-ink:#fff;--blue:#E8946C;--sun:#E8C77B;--muted:#BFAE9A;--line:#46362B;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -183,6 +183,12 @@ html{scroll-padding-top:155px;scroll-behavior:smooth}@media(prefers-reduced-moti
 @keyframes coffee-steam-rise{0%{opacity:0;transform:translateY(5px)}25%{opacity:.65}55%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 @media(max-width:650px){.brand-coffee{width:40px;height:48px}.brand-note{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px 16px}.brand-note>a{grid-column:2}}
 @media(prefers-reduced-motion:reduce){.coffee-steam{animation:none;opacity:.75;will-change:auto}}
+
+
+/* Fixed BnB dark-chocolate palette, independent of device appearance. */
+.hero h1 em{color:var(--blue)}
+.signature-section{background:#33291C;border-color:#BDA16A}.signature-kicker{color:#E9CF95}.signature-section .item{border-color:#6C5736}.signature-badge{background:#E2C58B;color:#332516}
+.choice-art{background:#33291C}
 
 </style>
 </head>
