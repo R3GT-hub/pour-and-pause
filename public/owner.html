@@ -272,11 +272,18 @@ function inR(o){const d=+$("#range").value;if(!d)return true;const f=new Date();
 let orderEditorState=null,orderEditorOpening=false;
 const ownerPhoneKey=value=>{let n=String(value||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);if(n.length===11&&n.startsWith('0'))n=n.slice(1);return n.length===10?'91'+n:n};
 function editorTotal(){const st=orderEditorState;if(!st)return;const total=st.lines.reduce((sum,line)=>{const old=st.original?.items.find(x=>x.n===line.n),item=st.menu.find(x=>x[0]===line.n);return sum+(old?old.amt/old.q:item?.[2]||0)*Number(line.q||0)},0);$('#ownerOrderTotal').textContent='₹'+total.toLocaleString('en-IN',{maximumFractionDigits:2})}
-function drawOrderLines(){const st=orderEditorState;$('#ownerOrderItems').innerHTML=st.lines.map((line,i)=>{
- const options=st.menu.filter(x=>(x[2]!==null&&!x[5])||st.original?.items.some(old=>old.n===x[0]));
+function drawOrderItemOptions(select,line,query=''){
+ const st=orderEditorState,words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const options=st.menu.filter(x=>((x[2]!==null&&!x[5])||st.original?.items.some(old=>old.n===x[0]))&&(x[0]===line.n||words.every(word=>x[0].toLowerCase().includes(word))));
  if(line.n&&!options.some(x=>x[0]===line.n))options.push([line.n,'',null]);
- return `<div class="order-line" data-line="${i}" style="display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;margin-bottom:10px"><select aria-label="Item ${i+1}" data-item required><option value="">Choose item</option>${options.map(x=>{const old=st.original?.items.find(i=>i.n===x[0]),unit=old?old.amt/old.q:x[2];return `<option value="${esc(x[0])}"${x[0]===line.n?' selected':''}>${esc(x[0])}${unit!==null?' · '+money(unit):' · saved item'}</option>`}).join('')}</select><input aria-label="Quantity ${i+1}" data-quantity type="number" min="1" max="20" step="1" required value="${line.q}"><button type="button" class="alt" data-remove-line="${i}" aria-label="Remove item ${i+1}" style="padding:8px">×</button></div>`
- }).join('');editorTotal();}
+ const matches=options.filter(x=>words.every(word=>x[0].toLowerCase().includes(word))).length;
+ select.innerHTML=`<option value="">${words.length&&!matches?'No matching items':'Choose item'}</option>`+options.map(x=>{const old=st.original?.items.find(i=>i.n===x[0]),unit=old?old.amt/old.q:x[2];return `<option value="${esc(x[0])}">${esc(x[0])}${unit!==null?' · '+money(unit):' · saved item'}</option>`}).join('');
+ select.value=line.n;
+ if(words.length)select.size=Math.min(5,Math.max(2,options.length+1));else select.removeAttribute('size');
+}
+function drawOrderLines(){const st=orderEditorState;$('#ownerOrderItems').innerHTML=st.lines.map((line,i)=>
+ `<div class="order-line" data-line="${i}" style="display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;margin-bottom:10px;align-items:start"><div style="min-width:0;display:grid;gap:6px"><input type="search" data-item-search aria-label="Search item ${i+1}" placeholder="Type to find an item…" autocomplete="off" aria-controls="ownerOrderItem${i}"><select id="ownerOrderItem${i}" aria-label="Item ${i+1}" data-item required></select></div><input aria-label="Quantity ${i+1}" data-quantity type="number" min="1" max="20" step="1" required value="${line.q}"><button type="button" class="alt" data-remove-line="${i}" aria-label="Remove item ${i+1}" style="padding:8px">×</button></div>`
+ ).join('');$('#ownerOrderItems').querySelectorAll('[data-item]').forEach((select,i)=>drawOrderItemOptions(select,st.lines[i]));editorTotal();}
 async function openOrderEditor(id=null){
  if(orderEditorState?.saving||orderEditorOpening)return;orderEditorOpening=true;
  try{const [mr,or]=await Promise.all([api('/api/menu'),api('/api/orders')]);if(!mr.ok||!or.ok)throw new Error('Could not load the order form.');const menu=await mr.json();orders=await or.json();const original=id?orders.find(o=>o.id===id):null;if(id&&(!original||!['new','ready'].includes(original.status)))throw new Error('This order is no longer live.');
@@ -286,8 +293,9 @@ async function openOrderEditor(id=null){
 }
 $('#addOwnerOrder').onclick=()=>openOrderEditor();
 $('#ownerOrderPhone').oninput=()=>{const st=orderEditorState,key=ownerPhoneKey($('#ownerOrderPhone').value);const match=key.length>=10?[...orders].sort((a,b)=>b.ts-a.ts).find(o=>ownerPhoneKey(o.phone)===key):null;const name=$('#ownerOrderName');if(match){name.value=match.name;st.autoName=match.name;$('#customerLookup').textContent='Existing customer found. Name filled from their latest order.'}else{if(st.autoName&&name.value===st.autoName)name.value='';st.autoName='';$('#customerLookup').textContent=key.length>=10?'New customer — enter their name.':'Enter a phone number to find an existing customer.'}};
-$('#ownerOrderItems').onchange=e=>{const row=e.target.closest('[data-line]');if(!row)return;const line=orderEditorState.lines[Number(row.dataset.line)];if(e.target.matches('[data-item]'))line.n=e.target.value;editorTotal()};
-$('#ownerOrderItems').oninput=e=>{if(!e.target.matches('[data-quantity]'))return;orderEditorState.lines[Number(e.target.closest('[data-line]').dataset.line)].q=Number(e.target.value);editorTotal()};
+$('#ownerOrderItems').onchange=e=>{const row=e.target.closest('[data-line]');if(!row)return;const line=orderEditorState.lines[Number(row.dataset.line)];if(e.target.matches('[data-item]')){line.n=e.target.value;row.querySelector('[data-item-search]').value='';drawOrderItemOptions(e.target,line)}editorTotal()};
+$('#ownerOrderItems').oninput=e=>{if(e.target.matches('[data-item-search]')){const row=e.target.closest('[data-line]');drawOrderItemOptions(row.querySelector('[data-item]'),orderEditorState.lines[Number(row.dataset.line)],e.target.value);return}if(!e.target.matches('[data-quantity]'))return;orderEditorState.lines[Number(e.target.closest('[data-line]').dataset.line)].q=Number(e.target.value);editorTotal()};
+$('#ownerOrderItems').onkeydown=e=>{if(e.target.matches('[data-item-search]')&&['Enter','ArrowDown'].includes(e.key)){e.preventDefault();e.target.closest('[data-line]').querySelector('[data-item]').focus()}};
 $('#ownerOrderItems').onclick=e=>{const b=e.target.closest('[data-remove-line]');if(!b)return;orderEditorState.lines.splice(Number(b.dataset.removeLine),1);drawOrderLines()};
 $('#ownerOrderAddItem').onclick=()=>{if(orderEditorState.lines.length>=30)return;orderEditorState.lines.push({n:'',q:1});drawOrderLines()};
 function closeOrderEditor(){if(orderEditorState?.saving)return;$('#orderEditor').close();orderEditorState=null}
