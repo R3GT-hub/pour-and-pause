@@ -319,9 +319,9 @@ function receiptDialog(title,message,url){
 $("#receiptClose").onclick=()=>$("#receiptDialog").close();
 function receiptNotice(o,opened){
  const n=$("#receiptNotice");n.hidden=false;n.replaceChildren();const label=document.createElement("span");
- label.textContent=o.whatsappReceiptUrl?"Order ready. Open WhatsApp and tap Send. Mark delivered after payment is received. ":"Order ready. Check the customer’s phone number before messaging them.";n.append(label);
+ label.textContent=o.whatsappReceiptUrl?"Order ready. Send from café WhatsApp +91 9001610298. Mark delivered after payment is received. ":"Order ready. Check the customer’s phone number before messaging them.";n.append(label);
  if(o.whatsappReceiptUrl){const a=document.createElement("a");a.href=o.whatsappReceiptUrl;a.textContent="Open WhatsApp receipt";n.append(a)}
- receiptDialog("Order #"+o.no+" is ready",o.whatsappReceiptUrl?"Tap Open WhatsApp, then Send from the owner’s account. After receiving payment, return and mark this order delivered.":"The order is ready, but this customer’s phone number could not be used for WhatsApp.",o.whatsappReceiptUrl);
+ receiptDialog("Order #"+o.no+" is ready",o.whatsappReceiptUrl?"Tap Open WhatsApp and send using the café account +91 9001610298. Check that this account is selected in WhatsApp. After receiving payment, return and mark this order delivered.":"The order is ready, but this customer’s phone number could not be used for WhatsApp.",o.whatsappReceiptUrl);
 }
 async function setS(id,s){
  if(busyOrders.has(id))return;const current=orders.find(o=>o.id===id);if(!current)return;

@@ -239,3 +239,10 @@ The bundled `menu.json` is synced directly from https://bake-n-bliss.up.railway.
 The new products were already present in the live server’s saved menu when fetched. This update synchronizes the code’s deployment template and PDF; it does not insert duplicate records or change existing orders. The live saved menu remains authoritative on redeployment. Keep the existing beverages-update marker file on the data volume to preserve later owner edits. Fresh installations start from this current template; normal redeployments retain the existing owner-managed menu. No additional data migration is required for the current live site.
 
 Deploy changed `menu.json`, `public/index.html`, `tests/menu-updates.test.js` and README. Keep all previously deployed modules, especially `menu-updates.js`, `server.js` and manual-order dependencies. Run `npm test` before pushing. Existing order item amounts, repeat customer history, expenses and feedback are untouched. No new dependencies or Railway settings are required. Do not load the full template in the owner dashboard simply to deploy the illustration changes.
+
+
+## Café contact details
+
+Address: Nath Ji Tower, Near D-Mart, Sch. No. 8, Alwar. Café WhatsApp: +91 9001610298. Home, Bakery and Beverages use this address and number for contact and cake enquiries.
+
+Owners must use the WhatsApp account registered to +91 9001610298 to send ready messages and receipts. Click-to-chat links target the customer’s phone; they cannot select, authenticate or enforce the sender account. The sender is the account selected in WhatsApp on that device. No automatic sending is configured.
