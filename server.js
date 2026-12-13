@@ -12,6 +12,8 @@ const { FeedbackError, ensureFeedbackToken, feedbackUrl, submitFeedback } = requ
 const { createCustomerHistory, customerKey } = require("./customer-history");
 const { OrderEntryError, orderDetails, editOrder } = require("./order-entry");
 const { whatsappReceipt } = require("./whatsapp-receipt");
+const {createLocationPolicy,OrderLocationError}=require("./order-location");
+const locationPolicy=createLocationPolicy(require("./location-policy.json"));
 const ownerOrder = o => ({...o, customerId:customerHistory.customerId(o), lifetimeOrderCount:customerHistory.count(o), whatsappReceiptUrl:whatsappReceipt(o)});
 const PORT = process.env.PORT || 3000;
 const PASS = process.env.OWNER_PASSWORD;
@@ -128,6 +130,7 @@ http.createServer(async (req, res) => {
     }
     if (m == "GET" && p == "/api/menu") return json(res, 200, MENU);
 
+    if (m === "GET" && p === "/api/order-location") return json(res,200,locationPolicy.info());
     if (m == "GET" && p == "/api/ordering") return json(res, 200, { acceptingOrders });
     if (m == "PUT" && p == "/api/ordering") {
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
@@ -143,7 +146,7 @@ http.createServer(async (req, res) => {
     if (m == "POST" && p == "/api/orders") {
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       if (limited("o" + ipOf(req), 6, 600e3)) return json(res, 429, { error: "Too many orders. Please ask a staff member." });
-      let o; try { o = makeOrder(await readBody(req)); } catch (e) { return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
+      let o; try { const body=await readBody(req);locationPolicy.validate(body?.location);o=makeOrder(body); } catch (e) { if(e instanceof OrderLocationError)return json(res,e.status,{code:e.code,error:e.message});return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
       // Recheck after reading the body: the owner may have paused during upload.
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       const rollbackCustomer = customerHistory.assign(o);

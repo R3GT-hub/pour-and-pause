@@ -246,3 +246,12 @@ Deploy changed `menu.json`, `public/index.html`, `tests/menu-updates.test.js` an
 Address: Nath Ji Tower, Near D-Mart, Sch. No. 8, Alwar. Café WhatsApp: +91 9001610298. Home, Bakery and Beverages use this address and number for contact and cake enquiries.
 
 Owners must use the WhatsApp account registered to +91 9001610298 to send ready messages and receipts. Click-to-chat links target the customer’s phone; they cannot select, authenticate or enforce the sender account. The sender is the account selected in WhatsApp on that device. No automatic sending is configured.
+
+
+## Nearby customer ordering
+
+Browsing and cake enquiries remain available everywhere. Public checkout requests a fresh precise device location when Place order is pressed; customer orders must be within 1,000 metres of D-Mart Gandhinagar, Alwar (27.5414925, 76.6085013), the centre approved by the owner. The centre and radius live in `location-policy.json`; deploy `order-location.js`, that configuration, `server.js` and `public/index.html` together. No additional Railway variables are required.
+
+The server validates the location before assigning customer history or saving an order. Missing or invalid coordinates, accuracy worse than 250 metres, samples over two minutes old or over 30 seconds in the future, and points outside the radius are rejected. Denied/unavailable location keeps the cart intact and directs customers to staff. A new location is requested on each attempt. Location coordinates are used for validation only and are not added to saved orders. Existing orders, receipts and tracking remain unchanged. Authenticated manual owner orders are exempt, including when public ordering is paused.
+
+This is a deterrent to remote orders, not proof of presence: client coordinates and timestamps can be forged. If the cart moves, update the approved centre before deployment. Revert the feature commit to restore the previous checkout.

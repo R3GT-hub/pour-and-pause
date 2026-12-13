@@ -557,18 +557,25 @@ function change(n,d){if(!acceptingOrders||!find(n)||find(n)[5]||find(n)[2]===nul
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)change(b.dataset.n,b.dataset.a=="+"?1:-1)});
 const tot=()=>Object.entries(cart).reduce((s,[n,q])=>s+(find(n)?.[2]||0)*q,0),cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 function bar(){const c=cnt();$("#bar").hidden=!MENU.length||!acceptingOrders||!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
-function sheet(){const ents=Object.entries(cart);
+let checkoutBusy=false;
+async function checkoutLocation(){
+ const r=await fetch('/api/order-location');if(!r.ok)throw new Error('Could not check the ordering area. Please try again.');
+ const policy=await r.json();if(policy.required!==true)throw new Error('Could not check the ordering area. Please try again.');
+ if(!navigator.geolocation)throw new Error('Location is unavailable in this browser. Please use a supported browser or order at the counter.');
+ return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(position=>resolve({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy,timestamp:position.timestamp}),error=>reject(new Error(error.code===1?'Allow location access in your browser settings to place an order. You can also order at the counter.':error.code===3?'Location check timed out. Please try again or order at the counter.':'Could not get your location. Enable precise location and try again, or order at the counter.')),{enableHighAccuracy:true,maximumAge:0,timeout:15000}));
+}
+function sheet(){if(checkoutBusy)return;const ents=Object.entries(cart);
 if(!ents.length){$("#dlg").close();return}
 $("#sheet").innerHTML=`<h2>Your order</h2>${ents.map(([n,q])=>`<div class="row"><span>${esc(itemTitle(n))}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
 <div class="row total"><span>Total</span><span>${money(tot())}</span></div>
 <input id="gname" class="field" autocomplete="name" placeholder="Your name" aria-label="Your name"><input id="gphone" class="field" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone number" aria-label="Phone number"><textarea id="note" rows="2" placeholder="Note for the kitchen (allergies, less sugar…)" aria-label="Order note"></textarea><p id="err" class="err" role="alert"></p>
-<button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
+<p id="locationHelp" style="font-size:12px;line-height:1.6;color:var(--muted)">Ordering is available within 1 km of our cart. Allow location when placing your order, or order at the counter.</p><button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
 const p=$("#place"),g=$("#gname"),ph=$("#gphone"),nt=$("#note");g.value=guest.name;ph.value=guest.phone;nt.value=guest.note;
 const upd=()=>{guest.name=g.value.trim();guest.phone=ph.value.trim();guest.note=nt.value};
 [g,ph,nt].forEach(el=>el.oninput=upd);
-p.onclick=async()=>{if(!acceptingOrders)return;upd();const d=guest.phone.replace(/\D/g,""),bad=!guest.name?"Enter your name.":d.length<10?"Enter a valid phone number.":"";if(bad){$("#err").textContent=bad;return}
-p.disabled=true;p.textContent="Sending…";
-try{const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:guest.name,phone:guest.phone,note:guest.note,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;p.disabled=!acceptingOrders;p.textContent=acceptingOrders?"Place order":"Orders unavailable"}};
+p.onclick=async()=>{if(!acceptingOrders||checkoutBusy)return;upd();const d=guest.phone.replace(/\D/g,""),bad=!guest.name?"Enter your name.":d.length<10?"Enter a valid phone number.":"";if(bad){$("#err").textContent=bad;return}
+checkoutBusy=true;$('#err').textContent='';document.querySelectorAll('#sheet button,#sheet input,#sheet textarea').forEach(el=>el.disabled=true);p.textContent="Checking location…";
+try{const location=await checkoutLocation();if(!acceptingOrders)throw new Error('Orders are paused. Please ask a staff member.');p.textContent="Sending…";const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:guest.name,phone:guest.phone,note:guest.note,location,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;}finally{checkoutBusy=false;document.querySelectorAll('#sheet button,#sheet input,#sheet textarea').forEach(el=>el.disabled=false);updateCheckout()}};
 $("#close").onclick=()=>$("#dlg").close();updateCheckout()}
 const guest={name:"",phone:"",note:""};
 let poll=null;
@@ -578,11 +585,12 @@ $("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
 poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(["new","ready","delivered","cancelled"].includes(s.status)){const e=$("#st"),copy=$("#progressCopy");if(e)e.textContent=s.status==="cancelled"?"Status: Cancelled":s.status==="ready"?"Status: Ready for collection":s.status==="delivered"?"Delivered. Enjoy!":"Status: Preparing";if(copy)copy.textContent=s.status==="cancelled"?"This order has been cancelled. Please contact the café if you need help.":s.status==="ready"?"Your order is ready. Please collect and pay at the counter.":s.status==="delivered"?"Thank you for visiting Bake n Bliss!":"We’re preparing it now.";if(["delivered","cancelled"].includes(s.status))clearInterval(poll)}}catch(_){}},5000)}
 $("#open").onclick=()=>{if(!acceptingOrders)return;sheet();$("#dlg").showModal();bar()};
 $("#dlg").addEventListener("close",()=>{list()});
-$("#dlg").addEventListener("click",e=>{if(e.target==$("#dlg"))$("#dlg").close()});
+$("#dlg").addEventListener("cancel",e=>{if(checkoutBusy)e.preventDefault()});
+$("#dlg").addEventListener("click",e=>{if(!checkoutBusy&&e.target==$("#dlg"))$("#dlg").close()});
 function updateCheckout(){
   const p=$("#place");
-  if(p&&p.textContent!=="Sending…"){p.disabled=!acceptingOrders;p.textContent=acceptingOrders?"Place order":"Orders unavailable";}
-  if(p){document.querySelectorAll("#sheet [data-a]").forEach(b=>b.disabled=!acceptingOrders);}
+  if(p&&!checkoutBusy){p.disabled=!acceptingOrders;p.textContent=acceptingOrders?"Place order":"Orders unavailable";}
+  if(p){document.querySelectorAll("#sheet [data-a]").forEach(b=>b.disabled=checkoutBusy||!acceptingOrders);}
 }
 function setOrdering(value,known=true){
   const changed=acceptingOrders!==value||orderingKnown!==known;
