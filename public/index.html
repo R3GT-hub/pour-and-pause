@@ -190,6 +190,7 @@ html{scroll-padding-top:155px;scroll-behavior:smooth}@media(prefers-reduced-moti
 .signature-section{background:#33291C;border-color:#BDA16A}.signature-kicker{color:#E9CF95}.signature-section .item{border-color:#6C5736}.signature-badge{background:#E2C58B;color:#332516}
 .choice-art{background:#33291C}
 
+.item>.signature-photo{background:#2C201A}.signature-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 </style>
 </head>
 <body>
@@ -421,7 +422,9 @@ function beveragePic(n){
  return `<div class="pic item-art" style="background:${hot?'#EEE2CF':['strawberry','cranberry'].includes(f)?'#F4E1DF':f==='blueberry'?'#E7E0EF':f==='matcha'?'#E5EBD9':'#EFE5D5'}"><svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">${body}</svg></div>`;
 }
 
+const SIGNATURE_PHOTOS={"Coconut Iced Coffee": "/signature-coconut-v1.jpg", "Orange Espresso Tonic": "/signature-orange-v1.jpg", "Vietnamese Iced Coffee": "/signature-vietnamese-v1.jpg", "Cinnamon Cold Brew": "/signature-cinnamon-v1.jpg", "Ginger Espresso": "/signature-ginger-v1.jpg"};
 const pic=(n,kk)=>{
+ if(SIGNATURE_PHOTOS[n])return `<div class="pic item-art signature-photo"><img src="${SIGNATURE_PHOTOS[n]}" alt="${n}" width="640" height="640" loading="lazy" decoding="async"></div>`;
  if(/baklava$/i.test(n)){
   const nut=/pistachio/i.test(n)?'#789044':/nutella/i.test(n)?'#66402F':'#A98148';
   const pieces=/pistachio/i.test(n)?3:/nutella/i.test(n)?2:4;
