@@ -11,7 +11,7 @@ test('real server blocks bypasses before saving orders; manual owner orders stil
  assert.equal((await fetch(base+'/bakery')).status,200);assert.equal((await fetch(base+'/api/order-location')).status,200);
  const location={latitude:centre.latitude,longitude:centre.longitude,accuracy:10,timestamp:Date.now()};
  for(const [locationValue,code] of [[undefined,'LOCATION_REQUIRED'],[{...location,latitude:28.6},'OUTSIDE_ORDER_AREA'],[{...location,accuracy:1000},'LOCATION_INACCURATE'],[{...location,timestamp:Date.now()-180000},'LOCATION_EXPIRED']]){const r=await post('/api/orders',{...body,location:locationValue});assert.equal((await r.json()).code,code)}
- assert.equal(fs.existsSync(path.join(dir,'orders.json')),false);
+ assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,'orders.json'),'utf8')),[]);
  const accepted=await post('/api/orders',{...body,location:{...location,timestamp:Date.now()}});assert.equal(accepted.status,201);const first=await accepted.json();assert.equal(first.no,1);
  const login=await post('/api/login',{password:'test-only-password'}),cookie=login.headers.get('set-cookie').split(';')[0];
  const pause=await fetch(base+'/api/ordering',{method:'PUT',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({acceptingOrders:false})});assert.equal(pause.status,200);

@@ -12,6 +12,7 @@ const { FeedbackError, ensureFeedbackToken, feedbackUrl, submitFeedback } = requ
 const { createCustomerHistory, customerKey } = require("./customer-history");
 const { OrderEntryError, orderDetails, editOrder } = require("./order-entry");
 const { whatsappReceipt } = require("./whatsapp-receipt");
+const {applyTestDataCleanup}=require("./test-data-cleanup");
 const {createLocationPolicy,OrderLocationError}=require("./order-location");
 const locationPolicy=createLocationPolicy(require("./location-policy.json"));
 const ownerOrder = o => ({...o, customerId:customerHistory.customerId(o), lifetimeOrderCount:customerHistory.count(o), whatsappReceiptUrl:whatsappReceipt(o)});
@@ -21,6 +22,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, "data");
 if (!PASS || PASS.length < 8) { console.error("Set OWNER_PASSWORD (at least 8 characters)."); process.exit(1); }
 
 fs.mkdirSync(DATA, { recursive: true });
+const testDataCleanup=applyTestDataCleanup(DATA);
 const expenseStore = createExpenseStore(DATA);
 const FILE = path.join(DATA, "orders.json");
 let orders = [];
@@ -98,7 +100,7 @@ function makeOrder(b) {
   const now = Date.now();
   return {
     feedbackToken:crypto.randomBytes(32).toString("hex"),
-    id: crypto.randomBytes(6).toString("hex"), no: orders.filter(o => dayKey(o.ts) == dayKey(now)).length + 1,
+    id: crypto.randomBytes(6).toString("hex"), no: orders.reduce((max,o)=>dayKey(o.ts)===dayKey(now)&&Number.isSafeInteger(o.no)?Math.max(max,o.no):max,0)+1,
     ts: now, name, phone, items, total, note, status: "new", revision:1,
   };
 }
@@ -123,7 +125,7 @@ http.createServer(async (req, res) => {
     }
     if (m == "GET" && ["/logo.png", "/hero-bnb.png", "/hero-bakery.png", "/hero-beverages.png"].includes(p)) { res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" }); return fs.createReadStream(path.join(__dirname, "public", p.slice(1))).pipe(res); }
     if (m === "GET" && ["/signature-coconut-v1.jpg", "/signature-orange-v1.jpg", "/signature-vietnamese-v1.jpg", "/signature-cinnamon-v1.jpg", "/signature-ginger-v1.jpg"].includes(p)) { res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" }); return fs.createReadStream(path.join(__dirname,"public",p.slice(1))).pipe(res); }
-    if (m == "GET" && p == "/health") return json(res, 200, { ok: true });
+    if (m == "GET" && p == "/health") return json(res, 200, { ok: true, testDataCleanup:testDataCleanup.version });
     if (m == "GET" && p == "/api/menu-template") {
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
       return json(res, 200, cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname, "menu.json"), "utf8"))));

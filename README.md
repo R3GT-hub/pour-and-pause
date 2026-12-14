@@ -255,3 +255,10 @@ Browsing and cake enquiries remain available everywhere. Public checkout request
 The server validates the location before assigning customer history or saving an order. Missing or invalid coordinates, accuracy worse than 250 metres, samples over two minutes old or over 30 seconds in the future, and points outside the radius are rejected. Denied/unavailable location keeps the cart intact and directs customers to staff. A new location is requested on each attempt. Location coordinates are used for validation only and are not added to saved orders. Existing orders, receipts and tracking remain unchanged. Authenticated manual owner orders are exempt, including when public ordering is paused.
 
 This is a deterrent to remote orders, not proof of presence: client coordinates and timestamps can be forged. If the cart moves, update the approved centre before deployment. Revert the feature commit to restore the previous checkout.
+
+
+## One-time test-data cleanup — 14 December 2026
+
+The owner confirmed that all current customer orders and expenses were test data. `test-data-cleanup.js` runs before stores are loaded on startup, removes orders with timestamps at or before 2026-12-14T08:39:16.640Z and expenses created at or before that cutoff, and rebuilds customer lifetime counts from any newer retained orders. Feedback on removed orders disappears with them. Menu, prices, availability, ordering settings, location settings and assets are preserved.
+
+A private recovery directory and complete staged plan are saved under DATA_DIR before live files change. Startup resumes an interrupted cleanup from that plan. A validated marker prevents cleanup from repeating on restarts, so later customer orders and expenses remain intact. These files are not served by the website. `/health` reports the applied cleanup version without exposing customer data. Deploy `test-data-cleanup.js` with `server.js`.
