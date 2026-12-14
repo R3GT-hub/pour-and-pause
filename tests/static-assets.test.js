@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 
-test('real server serves every homepage image, including the new hero asset', {timeout:15000},async()=>{
+test('real server serves all homepage and beverage photos through explicit safe routes', {timeout:15000},async()=>{
  const root=path.join(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'bnb-static-assets-'));
  let child;
  try{
@@ -22,6 +22,14 @@ test('real server serves every homepage image, including the new hero asset', {t
    assert.equal(response.headers.get('content-type'),'image/png',asset);
    assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.split('?')[0].slice(1))),asset);
   }
+  const photoMatch=html.match(/const BEVERAGE_PHOTOS=(\{[^\n]+\});/);assert(photoMatch,'Beverage photo map missing');const photos=JSON.parse(photoMatch[1]);
+  const beverages=require('../menu.json').filter(g=>g.s==='beverages').flatMap(g=>g.i);
+  assert.equal(new Set(Object.values(photos)).size,beverages.length,'Each beverage needs its own photo');
+  for(const item of beverages){
+   const asset=photos[item[0]];assert(asset,'Photo missing for '+item[0]);const response=await fetch(base+asset);assert.equal(response.status,200,asset);assert.equal(response.headers.get('content-type'),'image/jpeg');assert.equal(response.headers.get('x-content-type-options'),'nosniff');assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.slice(1))));
+  }
+  assert.equal((await fetch(base+'/beverage-unlisted-v1.jpg')).status,404);
+  assert.equal((await fetch(base+photos.Espresso,{method:'POST'})).status,404);
   const hero=await fetch(base+'/hero-bnb.png?v=regression');assert.equal(hero.status,200);assert.equal(hero.headers.get('x-content-type-options'),'nosniff');
   assert.equal((await fetch(base+'/server.js')).status,404);
   assert.equal((await fetch(base+'/hero-bnb.png',{method:'POST'})).status,404);

@@ -190,7 +190,7 @@ html{scroll-padding-top:155px;scroll-behavior:smooth}@media(prefers-reduced-moti
 .signature-section{background:#33291C;border-color:#BDA16A}.signature-kicker{color:#E9CF95}.signature-section .item{border-color:#6C5736}.signature-badge{background:#E2C58B;color:#332516}
 .choice-art{background:#33291C}
 
-.item>.signature-photo{background:#2C201A}.signature-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.item>.product-photo{background:#2C201A}.product-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 </style>
 </head>
 <body>
@@ -422,9 +422,11 @@ function beveragePic(n){
  return `<div class="pic item-art" style="background:${hot?'#EEE2CF':['strawberry','cranberry'].includes(f)?'#F4E1DF':f==='blueberry'?'#E7E0EF':f==='matcha'?'#E5EBD9':'#EFE5D5'}"><svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">${body}</svg></div>`;
 }
 
-const SIGNATURE_PHOTOS={"Coconut Iced Coffee": "/signature-coconut-v1.jpg", "Orange Espresso Tonic": "/signature-orange-v1.jpg", "Vietnamese Iced Coffee": "/signature-vietnamese-v1.jpg", "Cinnamon Cold Brew": "/signature-cinnamon-v1.jpg", "Ginger Espresso": "/signature-ginger-v1.jpg"};
+const BEVERAGE_PHOTOS={"Coconut Iced Coffee":"/signature-coconut-v1.jpg","Orange Espresso Tonic":"/signature-orange-v1.jpg","Vietnamese Iced Coffee":"/signature-vietnamese-v1.jpg","Cinnamon Cold Brew":"/signature-cinnamon-v1.jpg","Ginger Espresso":"/signature-ginger-v1.jpg","Espresso":"/beverage-espresso-v1.jpg","Americano":"/beverage-americano-v1.jpg","Cappuccino":"/beverage-cappuccino-v1.jpg","Hazelnut Latte":"/beverage-hazelnut-latte-v1.jpg","Caramel Latte":"/beverage-caramel-latte-v1.jpg","Vanilla Latte":"/beverage-vanilla-latte-v1.jpg","Spanish Latte":"/beverage-spanish-latte-v1.jpg","Classic Cold Coffee":"/beverage-classic-cold-coffee-v1.jpg","Nutella Cold Coffee":"/beverage-nutella-cold-coffee-v1.jpg","Blended Mocha":"/beverage-blended-mocha-v1.jpg","Strawberry Cloud Coffee":"/beverage-strawberry-cloud-coffee-v1.jpg","Cranberry Cloud Coffee":"/beverage-cranberry-cloud-coffee-v1.jpg","Chocolate Espresso":"/beverage-chocolate-espresso-v1.jpg","Choco Chip Frappe":"/beverage-choco-chip-frappe-v1.jpg","Chocolate Caramel Frappe":"/beverage-chocolate-caramel-frappe-v1.jpg","Irish Mocha Frappe":"/beverage-irish-mocha-frappe-v1.jpg","Blueberry Frappe":"/beverage-blueberry-frappe-v1.jpg","Brownie Frappe":"/beverage-brownie-frappe-v1.jpg","Hazelnut Frappe":"/beverage-hazelnut-frappe-v1.jpg","Biscoff Frappe":"/beverage-biscoff-frappe-v1.jpg","Iced Latte":"/beverage-iced-latte-v1.jpg","Nutella Iced Latte":"/beverage-nutella-iced-latte-v1.jpg","Peanut Butter Iced Latte":"/beverage-peanut-butter-iced-latte-v1.jpg","Iced Honey Latte":"/beverage-iced-honey-latte-v1.jpg","Iced Caramel Latte":"/beverage-iced-caramel-latte-v1.jpg","Salted Spanish Caramel Latte":"/beverage-salted-spanish-caramel-latte-v1.jpg","Salted Caramel Vanilla Latte":"/beverage-salted-caramel-vanilla-latte-v1.jpg","Matcha":"/beverage-matcha-v1.jpg"};
+const BEVERAGE_PHOTO_LOOKUP=new Map(Object.entries(BEVERAGE_PHOTOS).map(([name,src])=>[name.toLowerCase(),src]));
 const pic=(n,kk)=>{
- if(SIGNATURE_PHOTOS[n])return `<div class="pic item-art signature-photo"><img src="${SIGNATURE_PHOTOS[n]}" alt="${n}" width="640" height="640" loading="lazy" decoding="async"></div>`;
+ const photo=BEVERAGE_PHOTO_LOOKUP.get(String(n).trim().toLowerCase());
+ if(photo)return `<div class="pic item-art product-photo${photo.startsWith('/signature-')?' signature-photo':''}"><img src="${photo}" alt="${esc(n)}" width="640" height="640" loading="lazy" decoding="async"></div>`;
  if(/baklava$/i.test(n)){
   const nut=/pistachio/i.test(n)?'#789044':/nutella/i.test(n)?'#66402F':'#A98148';
   const pieces=/pistachio/i.test(n)?3:/nutella/i.test(n)?2:4;
