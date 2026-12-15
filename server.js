@@ -14,6 +14,7 @@ const { OrderEntryError, orderDetails, editOrder } = require("./order-entry");
 const { whatsappReceipt } = require("./whatsapp-receipt");
 const {applyTestDataCleanup}=require("./test-data-cleanup");
 const {createLocationPolicy,OrderLocationError}=require("./order-location");
+const {OfferError,createOfferStore,quote,requireQuote}=require("./offers");
 const locationPolicy=createLocationPolicy(require("./location-policy.json"));
 const ownerOrder = o => ({...o, customerId:customerHistory.customerId(o), lifetimeOrderCount:customerHistory.count(o), whatsappReceiptUrl:whatsappReceipt(o)});
 const PORT = process.env.PORT || 3000;
@@ -24,6 +25,7 @@ if (!PASS || PASS.length < 8) { console.error("Set OWNER_PASSWORD (at least 8 ch
 fs.mkdirSync(DATA, { recursive: true });
 const testDataCleanup=applyTestDataCleanup(DATA);
 const expenseStore = createExpenseStore(DATA);
+const offerStore=createOfferStore(DATA);
 const FILE = path.join(DATA, "orders.json");
 let orders = [];
 try { orders = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
@@ -96,19 +98,20 @@ const authed = req => (sessions.get(cookies(req).sid) || 0) > Date.now();
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
 
 function makeOrder(b) {
-  const {name,phone,note,items,total}=orderDetails(b,ITEM);
+  const details=orderDetails(b,ITEM),priced=quote(details,MENU,offerStore.list());requireQuote(b,priced);
+  const {name,phone,note}=details;
   const now = Date.now();
   return {
     feedbackToken:crypto.randomBytes(32).toString("hex"),
     id: crypto.randomBytes(6).toString("hex"), no: orders.reduce((max,o)=>dayKey(o.ts)===dayKey(now)&&Number.isSafeInteger(o.no)?Math.max(max,o.no):max,0)+1,
-    ts: now, name, phone, items, total, note, status: "new", revision:1,
+    ts: now, name, phone, ...priced, note, status: "new", revision:1,
   };
 }
 
 const PAGE_HEADERS = {
   "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY",
-  "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'",
 };
 const page = (res, f) => { res.writeHead(200, PAGE_HEADERS); fs.createReadStream(path.join(__dirname, "public", f)).pipe(res); };
 
@@ -117,6 +120,8 @@ http.createServer(async (req, res) => {
   try {
     if (m == "GET" && ["/", "/bakery", "/beverages", "/bakery/", "/beverages/"].includes(p)) return page(res, "index.html");
     if(m==="GET"&&/^\/feedback\/[a-f0-9]{64}$/.test(p))return page(res,"feedback.html");
+    if(m==="GET"&&["/owner/offers","/owner/offers/"].includes(p))return page(res,"offers.html");
+    if(m==="GET"&&p==="/offers-engine.js"){res.writeHead(200,{"Content-Type":"text/javascript; charset=utf-8","Cache-Control":"no-cache","X-Content-Type-Options":"nosniff"});return fs.createReadStream(path.join(__dirname,"offers-engine.js")).pipe(res)}
     if (m == "GET" && p == "/owner") return page(res, "owner.html");
     if (m == "GET" && ["/owner/expenses", "/owner/expenses/"].includes(p)) return page(res, "expenses.html");
     if (m == "GET" && p == "/menu-qr.png") {
@@ -132,6 +137,24 @@ http.createServer(async (req, res) => {
     }
     if (m == "GET" && p == "/api/menu") return json(res, 200, MENU);
 
+    if(m==="GET"&&p==="/api/offers"){const now=Date.now();return json(res,200,{offers:offerStore.list().filter(o=>o.endsAt>now&&require('./offers-engine').usable(o,MENU,Math.max(now,o.startsAt))).map(({requestId,createdAt,updatedAt,...o})=>o),serverTime:now})}
+    if(p==="/api/owner/offers"||p.startsWith("/api/owner/offers/")){
+      if(!authed(req))return json(res,401,{error:"Not signed in."});
+      if(m==="GET"&&p==="/api/owner/offers")return json(res,200,{offers:offerStore.list(),serverTime:Date.now()});
+      let b;try{b=await readBody(req)}catch(_){return json(res,400,{error:"Invalid offer request."})}
+      if(m==="POST"&&p==="/api/owner/offers")return json(res,201,offerStore.add(b,MENU));
+      const match=p.match(/^\/api\/owner\/offers\/([a-f0-9]{24})$/);
+      if(match&&m==="PATCH")return json(res,200,offerStore.toggle(match[1],b.enabled,b.revision));
+      if(match&&m==="PUT")return json(res,200,offerStore.update(match[1],b,MENU));
+      if(match&&m==="DELETE"){offerStore.remove(match[1],b.revision);return json(res,200,{ok:true})}
+      return json(res,404,{error:"Not found"});
+    }
+    if(m==="POST"&&p==="/api/quote"){
+      if(limited("quote:"+ipOf(req),300,60000))return json(res,429,{error:"Please wait a moment before refreshing the total."});
+      let b;try{b=await readBody(req)}catch(_){return json(res,400,{error:"Invalid quote request."})}if(!b||typeof b!=="object"||Array.isArray(b))return json(res,400,{error:"Invalid quote request."});let existing=null;
+      if(b.orderId){if(!authed(req))return json(res,401,{error:"Not signed in."});existing=orders.find(o=>o.id===b.orderId);if(!existing)return json(res,404,{error:"Order not found."});if(!['new','ready'].includes(existing.status))return json(res,409,{error:"This order is no longer live."})}
+      const details=orderDetails({name:'Quote',phone:'9999999999',items:b.items},ITEM,existing);return json(res,200,quote(details,MENU,offerStore.list()));
+    }
     if (m === "GET" && p === "/api/order-location") return json(res,200,locationPolicy.info());
     if (m == "GET" && p == "/api/ordering") return json(res, 200, { acceptingOrders });
     if (m == "PUT" && p == "/api/ordering") {
@@ -148,7 +171,7 @@ http.createServer(async (req, res) => {
     if (m == "POST" && p == "/api/orders") {
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       if (limited("o" + ipOf(req), 6, 600e3)) return json(res, 429, { error: "Too many orders. Please ask a staff member." });
-      let o; try { const body=await readBody(req);locationPolicy.validate(body?.location);o=makeOrder(body); } catch (e) { if(e instanceof OrderLocationError)return json(res,e.status,{code:e.code,error:e.message});return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
+      let o; try { const body=await readBody(req);locationPolicy.validate(body?.location);o=makeOrder(body); } catch (e) { if(e instanceof OfferError)throw e;if(e instanceof OrderLocationError)return json(res,e.status,{code:e.code,error:e.message});return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
       // Recheck after reading the body: the owner may have paused during upload.
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       const rollbackCustomer = customerHistory.assign(o);
@@ -228,7 +251,7 @@ http.createServer(async (req, res) => {
       if(m==="PUT"&&editMatch){
         let body;try{body=await readBody(req);}catch(_){return json(res,400,{error:"Invalid order."});}
         const order=orders.find(o=>o.id===editMatch[1]);if(!order)return json(res,404,{error:"Order not found."});
-        let next;try{next=editOrder(order,body,ITEM);}catch(e){if(e instanceof OrderEntryError)return json(res,e.status,{error:e.message});throw e;}
+        let next;try{next=editOrder(order,body,ITEM,Date.now(),details=>{const priced=quote(details,MENU,offerStore.list());requireQuote(body,priced);return priced});}catch(e){if(e instanceof OrderEntryError)return json(res,e.status,{error:e.message});throw e;}
         let undo=()=>{};
         if(customerKey(next)!==customerKey(order)){customerHistory.preserve();undo=customerHistory.assign(next);}
         const previous=orders;orders=orders.map(o=>o.id===order.id?next:o);try{save();}catch(e){orders=previous;undo();throw e;}
@@ -255,5 +278,5 @@ http.createServer(async (req, res) => {
       if (m == "DELETE") { const hidden=hideOrderHistory(orders,[o.id]);const previous=orders;orders=hidden.orders;try {save();}catch(e){orders=previous;throw e;}return json(res,200,{ok:true}); }
     }
     json(res, 404, { error: "Not found" });
-  } catch (e) { json(res, 500, { error: "Server error" }); }
+  } catch (e) { if(e instanceof OfferError||e instanceof OrderEntryError)return json(res,e.status,{error:e.message,...(e.code?{code:e.code}:{}),...(e.quote?{quote:e.quote}:{})});json(res, 500, { error: "Server error" }); }
 }).listen(PORT, "0.0.0.0", () => console.log("Bake n Bliss running on port " + PORT));
