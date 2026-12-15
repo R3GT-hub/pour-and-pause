@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 
-test('real server serves all homepage and beverage photos through explicit safe routes', {timeout:15000},async()=>{
+test('real server serves all homepage, beverage and bakery photos through explicit safe routes', {timeout:15000},async()=>{
  const root=path.join(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'bnb-static-assets-'));
  let child;
  try{
@@ -22,14 +22,18 @@ test('real server serves all homepage and beverage photos through explicit safe 
    assert.equal(response.headers.get('content-type'),'image/png',asset);
    assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.split('?')[0].slice(1))),asset);
   }
-  const photoMatch=html.match(/const BEVERAGE_PHOTOS=(\{[^\n]+\});/);assert(photoMatch,'Beverage photo map missing');const photos=JSON.parse(photoMatch[1]);
-  const beverages=require('../menu.json').filter(g=>g.s==='beverages').flatMap(g=>g.i);
-  assert.equal(new Set(Object.values(photos)).size,beverages.length,'Each beverage needs its own photo');
-  for(const item of beverages){
-   const asset=photos[item[0]];assert(asset,'Photo missing for '+item[0]);const response=await fetch(base+asset);assert.equal(response.status,200,asset);assert.equal(response.headers.get('content-type'),'image/jpeg');assert.equal(response.headers.get('x-content-type-options'),'nosniff');assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.slice(1))));
+  const menu=require('../menu.json');
+  for(const [mapName,section,count] of [['BEVERAGE_PHOTOS','beverages',33],['BAKERY_PHOTOS','bakery',59]]){
+   const photoMatch=html.match(new RegExp('const '+mapName+'=(\\{[^\\n]+\\});'));assert(photoMatch,mapName+' missing');
+   const photos=JSON.parse(photoMatch[1]),items=menu.filter(g=>g.s===section).flatMap(g=>g.i);
+   assert.equal(items.length,count);assert.equal(new Set(Object.values(photos)).size,items.length,'Each item needs its own photo');
+   const lookup=new Map(Object.entries(photos).map(([n,src])=>[n.toLowerCase(),src]));
+   for(const item of items){
+    const asset=lookup.get(item[0].toLowerCase());assert(asset,'Photo missing for '+item[0]);const response=await fetch(base+asset);assert.equal(response.status,200,asset);assert.equal(response.headers.get('content-type'),'image/jpeg');assert.equal(response.headers.get('x-content-type-options'),'nosniff');assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.slice(1))));
+   }
+   assert.equal((await fetch(base+Object.values(photos)[0],{method:'POST'})).status,404);
   }
-  assert.equal((await fetch(base+'/beverage-unlisted-v1.jpg')).status,404);
-  assert.equal((await fetch(base+photos.Espresso,{method:'POST'})).status,404);
+  for(const asset of ['/beverage-unlisted-v1.jpg','/bakery-unlisted-v1.jpg'])assert.equal((await fetch(base+asset)).status,404);
   const hero=await fetch(base+'/hero-bnb.png?v=regression');assert.equal(hero.status,200);assert.equal(hero.headers.get('x-content-type-options'),'nosniff');
   assert.equal((await fetch(base+'/server.js')).status,404);
   assert.equal((await fetch(base+'/hero-bnb.png',{method:'POST'})).status,404);
