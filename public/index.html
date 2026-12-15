@@ -454,7 +454,11 @@ const pic=(n,kk)=>{
 };
 
 const $=s=>document.querySelector(s),money=n=>"₹"+n;
-let offerLaunchActive=[],offerLaunchSelected=null,offerLaunchPainted='',offerLaunchTimer=null;const offerLaunchSeen=new Set(),offerLaunchDeferred=new Set(),offerLaunchViewed=new Set();try{const seen=JSON.parse(localStorage.getItem('bnb-offer-announcements-v1')||'[]');if(Array.isArray(seen))seen.filter(x=>typeof x==='string').slice(-200).forEach(x=>offerLaunchSeen.add(x))}catch(_){}
+let offerLaunchActive=[],offerLaunchSelected=null,offerLaunchPainted='',offerLaunchTimer=null,offerResumePending=false,offerWasHidden=document.hidden,offerVisitId=0,offerLaunchVisitId=0;
+const offerLaunchSeen=new Set(),offerLaunchDeferred=new Set(),offerLaunchViewed=new Set();
+// Carry dismissals only across an explicit, immediate menu navigation. A reopened tab starts fresh.
+try{const raw=sessionStorage.getItem('bnb-offer-visit-handoff');sessionStorage.removeItem('bnb-offer-visit-handoff');const handoff=JSON.parse(raw||'null');if(handoff&&handoff.destination===location.pathname+location.search&&Date.now()<handoff.expiresAt&&Date.now()>=handoff.expiresAt-15000){for(const [set,values] of [[offerLaunchSeen,handoff.seen],[offerLaunchDeferred,handoff.deferred]])if(Array.isArray(values))values.filter(x=>typeof x==='string').slice(-200).forEach(x=>set.add(x))}}catch(_){}
+
 let availableOffers=[],offerClockOffset=0,currentQuote=null,quoteVersion=0,quotePending=false;
 let cat=-1,cart={},acceptingOrders=false,orderingKnown=false;
 try{const saved=JSON.parse(sessionStorage.getItem('bake-cart')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))cart=Object.fromEntries(Object.entries(saved).filter(([n,q])=>Number.isInteger(q)&&q>0&&q<=20));}catch(_){}
@@ -633,7 +637,7 @@ function localOfferPrice(){return BnBOffers.price(Object.entries(cart).map(([n,q
 function offerItemPrice(n,p,out){if(out)return money(p);const priced=BnBOffers.price([{n,q:1,amt:p}],MENU,availableOffers,Date.now()+offerClockOffset);return priced.offer?.type==='discount'?'<span class="offer-price"><del>'+money(p)+'</del>'+money(priced.total)+'</span>':money(p)}
 function offerTerms(o){let terms=o.type==='discount'?(o.discountType==='percent'?o.value+'% off':money(o.valuePaise/100)+' off')+(o.capPaise?' · Up to '+money(o.capPaise/100):''):o.type==='combo'?o.requirements.map(x=>x.q+' × '+itemTitle(x.n)).join(' + ')+' for '+money(o.comboPricePaise/100):o.gift.q+' × '+itemTitle(o.gift.n)+' free';if(o.scope.kind!=='all')terms+=' · Eligible: '+o.scope.values.map(itemTitle).join(', ');if(o.minSpendPaise)terms+=' · Min. spend '+money(o.minSpendPaise/100);if(o.minQty)terms+=' · Buy '+o.minQty+' eligible item(s)';if(o.type==='free'&&o.requirements.length)terms+=' · Buy '+o.requirements.map(x=>x.q+' × '+itemTitle(x.n)).join(' + ');if(o.type!=='discount')terms+=' · Up to '+o.maxApplications+' use(s) per order';return terms}
 function renderOffers(){const active=availableOffers.filter(o=>BnBOffers.usable(o,MENU,Date.now()+offerClockOffset));updateOfferAnnouncement(active);$('#offersBanner').hidden=!active.length;$('#offersBanner').innerHTML=active.length?'<h2>A little extra bliss.</h2><div class="offers-strip">'+active.map(o=>'<article class="offer-card" tabindex="-1" data-offer-card="'+o.id+'"><strong>'+esc(o.title)+'</strong>'+(o.description?'<p>'+esc(o.description)+'</p>':'')+'<p>'+esc(offerTerms(o))+'</p><small>Until '+esc(new Date(o.endsAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+' IST</small>'+(o.requirements.length?'<button type="button" data-offer-add="'+o.id+'"'+(!acceptingOrders?' disabled':'')+'>Add '+(o.type==='combo'?'combo':'required products')+'</button>':'')+'</article>').join('')+'</div><p class="offers-policy">The best qualifying offer applies automatically. Offers cannot be combined. Free products are added automatically.</p>':''}
-async function loadOffers(){try{const r=await fetch('/api/offers');if(!r.ok)throw Error();const j=await r.json(),changed=JSON.stringify(j.offers)!==JSON.stringify(availableOffers);availableOffers=j.offers;offerClockOffset=j.serverTime-Date.now();renderOffers();if(changed&&MENU.length){list();if($('#dlg').open&&$('#place')&&!checkoutBusy){renderQuote(localOfferPrice());refreshQuote()}}}catch(_){/* A server quote still validates every order when offers cannot refresh. */}}
+async function loadOffers(){try{const r=await fetch('/api/offers');if(!r.ok)throw Error();const j=await r.json(),changed=JSON.stringify(j.offers)!==JSON.stringify(availableOffers);availableOffers=j.offers;offerResumePending=false;offerClockOffset=j.serverTime-Date.now();renderOffers();if(changed&&MENU.length){list();if($('#dlg').open&&$('#place')&&!checkoutBusy){renderQuote(localOfferPrice());refreshQuote()}}}catch(_){/* A server quote still validates every order when offers cannot refresh. */}}
 function renderQuote(q){if(!$('#offerBreakdown'))return;$('#checkoutTotal').textContent=money(q.total);$('#offerBreakdown').innerHTML=q.offer?'<div class="offer-applied"><strong>'+esc(q.offer.title)+'</strong><div class="row"><span>Subtotal</span><span>'+money(q.subtotal)+'</span></div>'+(q.discount?'<div class="row"><span>Offer saving</span><span>−'+money(q.discount)+'</span></div>':'')+q.items.filter(x=>x.free).map(x=>'<p>'+x.q+' × '+esc(itemTitle(x.n))+' <strong>FREE</strong></p>').join('')+'<small>Best qualifying offer applied automatically.</small></div>':''}
 async function refreshQuote(){const version=++quoteVersion,key=JSON.stringify(cart);quotePending=true;currentQuote=null;updateCheckout();try{const r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.entries(cart).map(([n,q])=>({n,q}))})}),j=await r.json();if(version!==quoteVersion||key!==JSON.stringify(cart))return;if(!r.ok)throw Error(j.error||'Could not check the total.');currentQuote=j;renderQuote(j);$('#sum').textContent=money(j.total)}catch(e){if(version===quoteVersion&&$('#err'))$('#err').textContent=e.message==='Failed to fetch'?'Could not check the total. Check your connection and reopen your order.':e.message}finally{if(version===quoteVersion){quotePending=false;updateCheckout()}}}
 let offerWindow='';setInterval(()=>{if(!MENU.length||checkoutBusy)return;const key=availableOffers.filter(o=>BnBOffers.usable(o,MENU,Date.now()+offerClockOffset)).map(o=>o.id).join(',');if(key===offerWindow)return;offerWindow=key;renderOffers();list();if($('#dlg').open&&$('#place')){renderQuote(localOfferPrice());refreshQuote()}},1000);
@@ -646,10 +650,10 @@ function updateOfferAnnouncement(active){
  clearTimeout(offerLaunchTimer);if(any)offerLaunchTimer=setTimeout(()=>openOfferAnnouncement(false),250);
 }
 function openOfferAnnouncement(manual=false){
- const dialog=$('#offerLaunch');if(dialog.open||document.hidden||document.querySelector('dialog[open]'))return;
+ const dialog=$('#offerLaunch');if(offerResumePending||dialog.open||document.hidden||document.querySelector('dialog[open]'))return;
  const eligible=offerLaunchActive.filter(o=>BnBOffers.usable(o,MENU,Date.now()+offerClockOffset));
  const next=eligible.find(o=>!offerLaunchSeen.has(offerAnnouncementKey(o))&&!offerLaunchDeferred.has(offerAnnouncementKey(o)));
- if(!eligible.length||!manual&&!next)return;offerLaunchSelected=(next||eligible[0]).id;offerLaunchPainted='';offerLaunchViewed.clear();paintOfferAnnouncement();dialog.showModal();startOfferGlitter();
+ if(!eligible.length||!manual&&!next)return;offerLaunchVisitId=offerVisitId;offerLaunchSelected=(next||eligible[0]).id;offerLaunchPainted='';offerLaunchViewed.clear();paintOfferAnnouncement();dialog.showModal();startOfferGlitter();
 }
 function paintOfferAnnouncement(){
  const o=offerLaunchActive.find(x=>x.id===offerLaunchSelected);if(!o)return;
@@ -664,11 +668,21 @@ function paintOfferAnnouncement(){
 }
 $('#offerAlert').onclick=()=>openOfferAnnouncement(true);$('#offerLaunchClose').onclick=$('#offerLaunchLater').onclick=()=>$('#offerLaunch').close();
 $('#offerLaunchPages').onclick=e=>{const b=e.target.closest('[data-launch-offer]');if(!b)return;offerLaunchSelected=b.dataset.launchOffer;paintOfferAnnouncement();$('#offerLaunchPages [aria-pressed=true]')?.focus()};
-$('#offerLaunch').addEventListener('close',()=>{stopOfferGlitter();offerLaunchViewed.forEach(key=>offerLaunchSeen.add(key));offerLaunchActive.forEach(o=>offerLaunchDeferred.add(offerAnnouncementKey(o)));try{localStorage.setItem('bnb-offer-announcements-v1',JSON.stringify([...offerLaunchSeen].slice(-200)))}catch(_){}offerLaunchPainted=''});
+$('#offerLaunch').addEventListener('close',()=>{stopOfferGlitter();if(offerLaunchVisitId===offerVisitId){offerLaunchViewed.forEach(key=>offerLaunchSeen.add(key));offerLaunchActive.forEach(o=>offerLaunchDeferred.add(offerAnnouncementKey(o)))}offerLaunchPainted=''});
 $('#offerLaunch').addEventListener('click',e=>{if(e.target!==$('#offerLaunch'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()});
 $('#offerLaunchExplore').onclick=()=>{const id=offerLaunchSelected;$('#offerLaunch').close();const card=document.querySelector('[data-offer-card="'+id+'"]');if(card){card.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center',inline:'center'});card.focus({preventScroll:true})}};
 for(const dialog of [$('#dlg'),$('#qrDialog')])dialog.addEventListener('close',()=>setTimeout(()=>openOfferAnnouncement(false),0));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)openOfferAnnouncement(false)});
+function refreshOfferVisit(){
+ if(document.querySelector('dialog[open]')){loadOffers();return}
+ offerVisitId++;clearTimeout(offerLaunchTimer);offerLaunchSeen.clear();offerLaunchDeferred.clear();offerLaunchViewed.clear();offerLaunchPainted='';offerResumePending=true;loadOffers();
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshOfferVisit()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){offerWasHidden=true;return}if(offerWasHidden){offerWasHidden=false;refreshOfferVisit()}});
+document.addEventListener('click',e=>{
+ if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const link=e.target.closest('a[href]');if(!link||link.hasAttribute('download')||link.target&&link.target!=='_self')return;
+ const url=new URL(link.href,location.href);if(url.origin!==location.origin||!['/','/bakery','/beverages','/bakery/','/beverages/'].includes(url.pathname)||url.pathname===location.pathname&&url.search===location.search)return;
+ try{sessionStorage.setItem('bnb-offer-visit-handoff',JSON.stringify({destination:url.pathname+url.search,expiresAt:Date.now()+15000,seen:[...offerLaunchSeen].slice(-200),deferred:[...offerLaunchDeferred].slice(-200)}))}catch(_){}
+});
 
 let offerGlitterFrame=0;
 function stopOfferGlitter(){cancelAnimationFrame(offerGlitterFrame);offerGlitterFrame=0;const canvas=$('#offerGlitter');canvas.hidden=true;const ctx=canvas.getContext('2d');if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height)}
