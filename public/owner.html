@@ -107,10 +107,6 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
   <div id="dashboardPanel" role="tabpanel" aria-labelledby="dashboardTab">
   <p id="receiptNotice" role="status" hidden style="padding:14px;border:1px solid #d8c4ac;border-radius:12px"></p>
   <p style="color:var(--muted);font-size:13px">Mark ready opens WhatsApp. Tap Send, then use Mark delivered only after receiving payment.</p>
-  <label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:12px">Open receipts with
-    <select id="whatsappMode" aria-label="Open WhatsApp receipts with"><option value="app">Installed WhatsApp app · no browser tabs</option><option value="web">WhatsApp Web · open in this tab</option></select>
-  </label>
-  <p id="whatsappModeHelp" style="color:var(--muted);font-size:12px"></p>
   <p id="orderingNote" class="ordering-note" role="status" hidden></p>
   <section><h2>Live orders <span id="lc"></span></h2><button id="addOwnerOrder" style="margin-bottom:12px">Add order</button><div class="live" id="live"></div></section>
   <section><details id="md"><summary><h2 style="display:inline">Menu</h2> <span style="color:var(--muted)">add, change prices, mark sold out</span></summary>
@@ -155,7 +151,7 @@ button:disabled{opacity:.6;cursor:wait}.ordering-note{margin:0 0 12px;padding:12
   <h2 id="receiptTitle" style="margin-top:0">Order delivered</h2>
   <p id="receiptHelp"></p>
   <a id="receiptOpen" hidden style="padding:14px;border-radius:12px;background:#128c47;color:white;text-align:center;text-decoration:none;font-weight:bold">Open WhatsApp</a>
-  <button class="alt" id="receiptClose" style="margin-top:12px;width:100%">Back to orders</button>
+  <button class="alt" id="receiptClose" style="margin-top:12px;width:100%;color:#382719;border-color:#b9a58e;background:transparent">Back to orders</button>
 </dialog>
 <script>
 const $=s=>document.querySelector(s),money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -319,54 +315,38 @@ $('#ownerOrderForm').onsubmit=async e=>{e.preventDefault();const st=orderEditorS
  }catch(error){$('#ownerOrderError').textContent=error.message==='Failed to fetch'?(original?'Connection lost. Close and reopen Edit to check whether your changes saved.':'Connection lost. Retry to confirm the save; this manual order will not be duplicated.'):error.message;}finally{st.saving=false;$('#ownerOrderForm').querySelectorAll('input,select,textarea,button').forEach(x=>x.disabled=false);if(st===orderEditorState)$('#ownerOrderSave').disabled=!st.quote}
 };
 
-// Native app links do not create browser tabs. Never auto-fallback to a web popup.
-const whatsappMode=$("#whatsappMode");
-// New preference version retires the old, unreliable named-tab behaviour.
-try{whatsappMode.value=localStorage.getItem("bnb-owner-whatsapp-mode-v2")||"app"}catch(_){whatsappMode.value="app"}
-if(!["web","app"].includes(whatsappMode.value))whatsappMode.value="app";
-function whatsappModeHelp(){
- $("#whatsappModeHelp").textContent=whatsappMode.value==="app"?"Requires the installed WhatsApp app. Allow your browser to open it when prompted. Check the café account +91 9001610298 and tap Send. If it does not open, use the receipt button or select WhatsApp Web.":"WhatsApp Web opens in this browser tab. After sending, use Back to return to orders. Existing WhatsApp tabs cannot be reused reliably.";
-}
-whatsappMode.onchange=()=>{try{localStorage.setItem("bnb-owner-whatsapp-mode-v2",whatsappMode.value)}catch(_){}whatsappModeHelp()};
-whatsappModeHelp();
-function whatsappDestination(raw,mode){
+// Use WhatsApp's standard HTTPS link: WhatsApp handles app/browser routing.
+function whatsappDestination(raw){
  const u=new URL(raw);if(u.protocol!=="https:"||u.hostname!=="wa.me"||!/^\/\d+$/.test(u.pathname))throw new Error("Invalid WhatsApp receipt link");
- const destination=new URL(mode==="app"?"whatsapp://send":"https://web.whatsapp.com/send");destination.searchParams.set("phone",u.pathname.slice(1));destination.searchParams.set("text",u.searchParams.get("text")||"");return destination.href;
+ return u.href;
 }
-function navigateWhatsapp(raw,mode){
- // Same-tab navigation invokes the app handler without a blank launcher tab.
- // App installation/sending cannot be detected or confirmed by this website.
- try{window.location.assign(whatsappDestination(raw,mode));return true}catch(_){return false}
+function navigateWhatsapp(raw){
+ // Stay in this browser tab; do not force an installed-app-only protocol.
+ try{window.location.assign(whatsappDestination(raw));return true}catch(_){return false}
 }
-document.addEventListener("click",e=>{
- const a=e.target.closest('a[href]');if(!a||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
- if(!a.href.startsWith("https://wa.me/"))return;
- e.preventDefault();
- if(!navigateWhatsapp(a.href,whatsappMode.value))receiptDialog("Open WhatsApp receipt","WhatsApp could not be opened. Check that the app is installed, or choose WhatsApp Web in the dashboard.",a.href);
-});
 const busyOrders=new Set();
 function receiptDialog(title,message,url){
  const d=$("#receiptDialog"),a=$("#receiptOpen");$("#receiptTitle").textContent=title;$("#receiptHelp").textContent=message;a.hidden=!url;
- if(url){a.href=url;a.style.display="block"}else{a.removeAttribute("href");a.style.display="none"}
+ if(url){a.href=whatsappDestination(url);a.style.display="block"}else{a.removeAttribute("href");a.style.display="none"}
  if(!d.open)d.showModal();
 }
 $("#receiptClose").onclick=()=>$("#receiptDialog").close();
-function receiptNotice(o,opened){
+function receiptNotice(o){
  const n=$("#receiptNotice");n.hidden=false;n.replaceChildren();const label=document.createElement("span");
  label.textContent=o.whatsappReceiptUrl?"Order ready. Send from café WhatsApp +91 9001610298. Mark delivered after payment is received. ":"Order ready. Check the customer’s phone number before messaging them.";n.append(label);
  if(o.whatsappReceiptUrl){const a=document.createElement("a");a.href=o.whatsappReceiptUrl;a.textContent="Open WhatsApp receipt";n.append(a)}
- const message=!o.whatsappReceiptUrl?"The order is ready, but this customer’s phone number could not be used for WhatsApp.":whatsappMode.value==="app"?(opened?"The WhatsApp app was requested. If it did not open, tap Open WhatsApp below and allow your browser to open the app. ":"Tap Open WhatsApp below and allow your browser to open the app. ")+"Use the café account +91 9001610298 and tap Send. Mark delivered only after receiving payment.":"Tap Open WhatsApp to continue in this browser tab. Use the café account +91 9001610298, tap Send, then return with Back. Mark delivered only after receiving payment.";
+ const message=o.whatsappReceiptUrl?"Use the café WhatsApp account +91 9001610298 and tap Send. If you use WhatsApp Web, return with Back. Mark delivered only after receiving payment.":"The order is ready, but this customer’s phone number could not be used for WhatsApp.";
  receiptDialog("Order #"+o.no+" is ready",message,o.whatsappReceiptUrl);
 }
 async function setS(id,s){
  if(busyOrders.has(id))return;const current=orders.find(o=>o.id===id);if(!current)return;
  if(s==="cancelled"&&!confirm("Cancel order #"+current.no+"? It will be removed from Live orders and excluded from earnings and product sales. Its cancelled record will be retained. This cannot be undone."))return;
  // Only request WhatsApp after the server confirms the ready transition.
- const needsReceipt=s==="ready"&&current.status==="new",receiptMode=whatsappMode.value;
+ const needsReceipt=s==="ready"&&current.status==="new";
  if(needsReceipt)receiptDialog("Marking ready…","Please wait while the order is marked ready.",null);
  busyOrders.add(id);render();
  try{const r=await api("/api/orders/"+id,{method:"PATCH",body:JSON.stringify({status:s,from:current.status,revision:current.revision||1,...(s==="delivered"?{paymentReceived:true}:{})})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not update the order.");orders=orders.map(o=>o.id===id?j:o);fresh.delete(id);render();if(!needsReceipt){const n=$("#receiptNotice");n.hidden=s==="new";n.textContent=s==="cancelled"?"Order cancelled and removed from Live orders.":s==="delivered"?"Order delivered. Payment marked received.":s==="ready"?"Delivery undone. The order is ready and awaiting payment.":""}
- if(needsReceipt){receiptNotice(j,false);if(j.statusChanged&&j.whatsappReceiptUrl){const opened=navigateWhatsapp(j.whatsappReceiptUrl,receiptMode);if(receiptMode==="app")receiptNotice(j,opened)}}
+ if(needsReceipt){receiptNotice(j);if(j.statusChanged&&j.whatsappReceiptUrl)navigateWhatsapp(j.whatsappReceiptUrl)}
  }catch(e){if(needsReceipt)receiptDialog("Ready status could not be confirmed","Please check the order status and try again. No WhatsApp message was opened.",null);if(e.message!=="auth")alert(e.message==="Failed to fetch"?"Connection lost. Checking the order status…":e.message);await load()}finally{busyOrders.delete(id);render()}
 }
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
