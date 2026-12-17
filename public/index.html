@@ -439,7 +439,7 @@ const pic=(n,kk)=>{
 };
 
 const $=s=>document.querySelector(s),money=n=>"₹"+n;
-let cat=-1,cart={},acceptingOrders=false,orderingKnown=false;
+let cat=-1,cart={},acceptingOrders=false,orderingKnown=false,upiEnabled=false;
 try{const saved=JSON.parse(sessionStorage.getItem('bake-cart')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))cart=Object.fromEntries(Object.entries(saved).filter(([n,q])=>Number.isInteger(q)&&q>0&&q<=20));}catch(_){}
 const saveCart=()=>{try{sessionStorage.setItem('bake-cart',JSON.stringify(cart))}catch(_){}};
 const byPrice=(a,b)=>(a[2]??Infinity)-(b[2]??Infinity);
@@ -569,20 +569,56 @@ if(!ents.length){$("#dlg").close();return}
 $("#sheet").innerHTML=`<h2>Your order</h2>${ents.map(([n,q])=>`<div class="row"><span>${esc(itemTitle(n))}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
 <div class="row total"><span>Total</span><span>${money(tot())}</span></div>
 <input id="gname" class="field" autocomplete="name" placeholder="Your name" aria-label="Your name"><input id="gphone" class="field" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone number" aria-label="Phone number"><textarea id="note" rows="2" placeholder="Note for the kitchen (allergies, less sugar…)" aria-label="Order note"></textarea><p id="err" class="err" role="alert"></p>
+<fieldset id="payChoice" style="border:0;padding:0;margin:8px 0" hidden><legend style="font-weight:700">Payment</legend><label><input type="radio" name="pay" value="counter"> Pay at the counter</label><br><label><input type="radio" name="pay" value="upi"> Pay now with UPI</label></fieldset>
 <p id="locationHelp" style="font-size:12px;line-height:1.6;color:var(--muted)">Ordering is available within 1 km of our cart. Allow location when placing your order, or order at the counter.</p><button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
 const p=$("#place"),g=$("#gname"),ph=$("#gphone"),nt=$("#note");g.value=guest.name;ph.value=guest.phone;nt.value=guest.note;
+const canUpi=upiEnabled&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+$("#payChoice").hidden=!canUpi;if(!canUpi)guest.pay="counter";
+document.querySelector('input[name=pay][value="'+guest.pay+'"]').checked=true;
+document.querySelectorAll("input[name=pay]").forEach(r=>r.onchange=()=>{guest.pay=r.value});
 const upd=()=>{guest.name=g.value.trim();guest.phone=ph.value.trim();guest.note=nt.value};
 [g,ph,nt].forEach(el=>el.oninput=upd);
 p.onclick=async()=>{if(!acceptingOrders||checkoutBusy)return;upd();const d=guest.phone.replace(/\D/g,""),bad=!guest.name?"Enter your name.":d.length<10?"Enter a valid phone number.":"";if(bad){$("#err").textContent=bad;return}
 checkoutBusy=true;$('#err').textContent='';document.querySelectorAll('#sheet button,#sheet input,#sheet textarea').forEach(el=>el.disabled=true);p.textContent="Checking location…";
-try{const location=await checkoutLocation();if(!acceptingOrders)throw new Error('Orders are paused. Please ask a staff member.');p.textContent="Sending…";const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:guest.name,phone:guest.phone,note:guest.note,location,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;}finally{checkoutBusy=false;document.querySelectorAll('#sheet button,#sheet input,#sheet textarea').forEach(el=>el.disabled=false);updateCheckout()}};
+try{const location=await checkoutLocation();if(!acceptingOrders)throw new Error('Orders are paused. Please ask a staff member.');p.textContent="Sending…";const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:guest.name,phone:guest.phone,note:guest.note,paymentMethod:guest.pay,location,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;}finally{checkoutBusy=false;document.querySelectorAll('#sheet button,#sheet input,#sheet textarea').forEach(el=>el.disabled=false);updateCheckout()}};
 $("#close").onclick=()=>$("#dlg").close();updateCheckout()}
-const guest={name:"",phone:"",note:""};
+const guest={name:"",phone:"",note:"",pay:"counter"};
 let poll=null;
+const payState=()=>{try{return JSON.parse(sessionStorage.getItem("bnb-pay")||"null")}catch(_){return null}};
+const clearPay=()=>{sessionStorage.removeItem("bnb-pay");sessionStorage.removeItem("bnb-paying")};
+function payBox(j){
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),a=(h,t)=>'<a class="cta pay-link" href="'+esc(h)+'">'+t+'</a>';
+ return '<div id="payLinks"><p>Pay <b>₹'+j.total+'</b> with UPI</p>'+(ios
+  ?a("gpay://upi/pay?"+j.upiQuery,"Pay with GPay")+a("phonepe://pay?"+j.upiQuery,"Pay with PhonePe")+a("paytmmp://pay?"+j.upiQuery,"Pay with Paytm")
+  :a("upi://pay?"+j.upiQuery,"Pay with UPI app"))
+  +'<p style="font-size:13px">Or pay ₹'+j.total+' to <b>'+esc(j.vpa)+'</b> <button type="button" class="cta ghost" id="copyVpa" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:6px 12px;font-size:13px">Copy</button></p>'
+  +'<button type="button" class="cta ghost" data-pay="counter">Pay at the counter instead</button></div>'
+  +'<div id="payAsk" hidden><h3>Did your payment go through?</h3><button type="button" class="cta" data-pay="paid">Payment done</button><button type="button" class="cta ghost" data-pay="unpaid">Payment not done</button></div>'
+  +'<p id="payMsg" role="status"></p>';
+}
+function askPayment(){if(payState()&&sessionStorage.getItem("bnb-paying")&&$("#payAsk")){$("#payLinks").hidden=true;$("#payAsk").hidden=false}}
+function showReceived(j){
+ $("#sheet").innerHTML='<div class="big">#'+j.no+'</div><h2>Order received</h2><p id="progressCopy">We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><div id="payBox">'+(j.upiQuery?payBox(j):"")+'</div><button class="cta ghost" id="close">Back to menu</button>';
+ $("#close").onclick=()=>$("#dlg").close();askPayment();clearInterval(poll);
+ poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(["new","ready","delivered","cancelled"].includes(s.status)){const e=$("#st"),copy=$("#progressCopy");if(e)e.textContent=s.status==="cancelled"?"Status: Cancelled":s.status==="ready"?"Status: Ready for collection":s.status==="delivered"?"Delivered. Enjoy!":"Status: Preparing";if(copy)copy.textContent=s.status==="cancelled"?"This order has been cancelled. Please contact the café if you need help.":s.status==="ready"?"Your order is ready. Please collect and pay at the counter.":s.status==="delivered"?"Thank you for visiting Bake n Bliss!":"We’re preparing it now.";if(["delivered","cancelled"].includes(s.status)){clearInterval(poll);clearPay()}}}catch(_){}},5000)}
 function done(j){cart={};saveCart();guest.note="";
-$("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p id="progressCopy">We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
-$("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
-poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(["new","ready","delivered","cancelled"].includes(s.status)){const e=$("#st"),copy=$("#progressCopy");if(e)e.textContent=s.status==="cancelled"?"Status: Cancelled":s.status==="ready"?"Status: Ready for collection":s.status==="delivered"?"Delivered. Enjoy!":"Status: Preparing";if(copy)copy.textContent=s.status==="cancelled"?"This order has been cancelled. Please contact the café if you need help.":s.status==="ready"?"Your order is ready. Please collect and pay at the counter.":s.status==="delivered"?"Thank you for visiting Bake n Bliss!":"We’re preparing it now.";if(["delivered","cancelled"].includes(s.status))clearInterval(poll)}}catch(_){}},5000)}
+ if(j.upiQuery)sessionStorage.setItem("bnb-pay",JSON.stringify(j));
+ showReceived(j);list()}
+document.addEventListener("click",async e=>{
+ if(e.target.closest(".pay-link")){sessionStorage.setItem("bnb-paying","1");return}
+ if(e.target.id==="copyVpa"){const s=payState();if(s)navigator.clipboard?.writeText(s.vpa);sessionStorage.setItem("bnb-paying","1");return}
+ const b=e.target.closest("[data-pay]"),s=payState();if(!b||!s)return;
+ const outcome=b.dataset.pay;b.disabled=true;
+ try{
+  const r=await fetch("/api/orders/"+s.id+"/payment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({outcome})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not save your answer.");
+  if(outcome==="paid"){clearPay();$("#payBox").innerHTML='<p role="status">Thanks! We’ll confirm your payment shortly.</p>'}
+  else if(outcome==="counter"){clearPay();$("#payBox").innerHTML='<p role="status">No problem. Please pay at the counter.</p>'}
+  else{sessionStorage.removeItem("bnb-paying");$("#payAsk").hidden=true;$("#payLinks").hidden=false;b.disabled=false;$("#payMsg").textContent="No problem. Try again, or pay at the counter."}
+ }catch(err){b.disabled=false;const m=$("#payMsg");if(m)m.textContent=err.message==="Failed to fetch"?"No connection. Please try again.":err.message}
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)askPayment()});
+window.addEventListener("pageshow",askPayment);
 $("#open").onclick=()=>{if(!acceptingOrders)return;sheet();$("#dlg").showModal();bar()};
 $("#dlg").addEventListener("close",()=>{list()});
 $("#dlg").addEventListener("cancel",e=>{if(checkoutBusy)e.preventDefault()});
@@ -602,7 +638,7 @@ function setOrdering(value,known=true){
 }
 async function loadOrdering(){
   try{const r=await fetch("/api/ordering");if(!r.ok)throw new Error();const j=await r.json();
-    if(typeof j.acceptingOrders!=="boolean")throw new Error();setOrdering(j.acceptingOrders);
+    if(typeof j.acceptingOrders!=="boolean")throw new Error();upiEnabled=!!j.upiEnabled;setOrdering(j.acceptingOrders);
   }catch(_){setOrdering(false,false);}
 }
 loadOrdering();setInterval(loadOrdering,4000);
@@ -611,6 +647,7 @@ function loadMenu(){return fetch("/api/menu").then(r=>r.json()).then(m=>{MENU=m;
 loadMenu().catch(()=>{$("#list").textContent="Could not load the menu. Please refresh."});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#dlg").open)loadMenu().catch(()=>{})});
 
+{const s=payState();if(s){showReceived(s);$("#dlg").showModal()}}
 </script>
 </body>
 </html>

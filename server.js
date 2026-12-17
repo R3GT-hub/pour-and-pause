@@ -1,6 +1,6 @@
 // Bake n Bliss: ordering server. No dependencies, needs Node 18 or newer.
 // Paytm remains inactive; the earlier integration is preserved in deferred-paytm.patch.
-// Start with:  OWNER_PASSWORD="your-long-password" node server.js
+// Start with:  OWNER_PASSWORD="your-long-password" UPI_VPA="yourbusiness@bank" node server.js
 process.env.TZ = process.env.TZ || "Asia/Kolkata";
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
 
@@ -20,6 +20,13 @@ const PORT = process.env.PORT || 3000;
 const PASS = process.env.OWNER_PASSWORD;
 const DATA = process.env.DATA_DIR || path.join(__dirname, "data");
 if (!PASS || PASS.length < 8) { console.error("Set OWNER_PASSWORD (at least 8 characters)."); process.exit(1); }
+
+// UPI intent payments. Leave UPI_VPA unset to keep the option hidden. Use a business/merchant VPA.
+const UPI_VPA = (process.env.UPI_VPA || "").trim(), UPI_NAME = process.env.UPI_NAME || "Bake n Bliss";
+if (UPI_VPA && !/^[\w.\-]{2,256}@[a-zA-Z]{2,64}$/.test(UPI_VPA)) { console.error("UPI_VPA looks invalid."); process.exit(1); }
+const q = encodeURIComponent;
+// The amount always comes from the server-side order total, never from the browser.
+const upiQuery = o => `pa=${q(UPI_VPA)}&pn=${q(UPI_NAME)}&am=${o.total.toFixed(2)}&cu=INR&tr=${o.id}&tn=${q("BnB order #" + o.no)}`;
 
 fs.mkdirSync(DATA, { recursive: true });
 const testDataCleanup=applyTestDataCleanup(DATA);
@@ -95,13 +102,14 @@ const cookies = req => Object.fromEntries((req.headers.cookie || "").split(";").
 const authed = req => (sessions.get(cookies(req).sid) || 0) > Date.now();
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
 
-function makeOrder(b) {
+// method is "counter" (default, also used for owner-entered orders) or "upi".
+function makeOrder(b, method = "counter") {
   const {name,phone,note,items,total}=orderDetails(b,ITEM);
   const now = Date.now();
   return {
     feedbackToken:crypto.randomBytes(32).toString("hex"),
     id: crypto.randomBytes(6).toString("hex"), no: orders.reduce((max,o)=>dayKey(o.ts)===dayKey(now)&&Number.isSafeInteger(o.no)?Math.max(max,o.no):max,0)+1,
-    ts: now, name, phone, items, total, note, status: "new", revision:1,
+    ts: now, name, phone, items, total, note, status: "new", revision:1, payment: { method },
   };
 }
 
@@ -133,7 +141,7 @@ http.createServer(async (req, res) => {
     if (m == "GET" && p == "/api/menu") return json(res, 200, MENU);
 
     if (m === "GET" && p === "/api/order-location") return json(res,200,locationPolicy.info());
-    if (m == "GET" && p == "/api/ordering") return json(res, 200, { acceptingOrders });
+    if (m == "GET" && p == "/api/ordering") return json(res, 200, { acceptingOrders, upiEnabled: !!UPI_VPA });
     if (m == "PUT" && p == "/api/ordering") {
       if (!authed(req)) return json(res, 401, { error: "Not signed in." });
       const b = await readBody(req);
@@ -148,16 +156,41 @@ http.createServer(async (req, res) => {
     if (m == "POST" && p == "/api/orders") {
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       if (limited("o" + ipOf(req), 6, 600e3)) return json(res, 429, { error: "Too many orders. Please ask a staff member." });
-      let o; try { const body=await readBody(req);locationPolicy.validate(body?.location);o=makeOrder(body); } catch (e) { if(e instanceof OrderLocationError)return json(res,e.status,{code:e.code,error:e.message});return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
+      let o; try {
+        const body=await readBody(req);locationPolicy.validate(body?.location);
+        const method = body?.paymentMethod === "upi" ? "upi" : "counter";
+        if (method === "upi" && !UPI_VPA) throw "Online payment is not available right now.";
+        o=makeOrder(body, method);
+      } catch (e) { if(e instanceof OrderLocationError)return json(res,e.status,{code:e.code,error:e.message});return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
       // Recheck after reading the body: the owner may have paused during upload.
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       const rollbackCustomer = customerHistory.assign(o);
       orders.push(o);
       try { save(); } catch (e) { orders.pop(); rollbackCustomer(); throw e; }
-      return json(res, 201, { id: o.id, no: o.no });
+      return json(res, 201, { id: o.id, no: o.no, total: o.total, paymentMethod: o.payment.method,
+        ...(o.payment.method === "upi" ? { upiQuery: upiQuery(o), vpa: UPI_VPA } : {}) });
     }
     let r = p.match(/^\/api\/orders\/([0-9a-f]{12})\/status$/);
     if (m == "GET" && r) { const o = orders.find(x => x.id == r[1]); return o ? json(res, 200, { status: o.status }) : json(res, 404, { error: "Not found" }); }
+
+    // Customer's own answer after returning from their UPI app: paid, not paid, or switch to the counter.
+    // This is self-reported; the owner still confirms the money before marking delivered.
+    const payMatch = p.match(/^\/api\/orders\/([0-9a-f]{12})\/payment$/);
+    if (m == "POST" && payMatch) {
+      if (limited("pay" + ipOf(req), 30, 600e3)) return json(res, 429, { error: "Too many attempts." });
+      let b; try { b = await readBody(req, 2000); } catch { return json(res, 400, { error: "Bad request" }); }
+      const o = orders.find(x => x.id == payMatch[1]);
+      if (!o) return json(res, 404, { error: "Not found" });
+      if (o.payment?.method !== "upi" || ["cancelled", "delivered"].includes(o.status)) return json(res, 409, { error: "Payment can no longer be changed for this order." });
+      if (!["paid", "unpaid", "counter"].includes(b.outcome)) return json(res, 400, { error: "Bad request" });
+      const payment = b.outcome === "counter"
+        ? { method: "counter", switchedFromUpiAt: Date.now() }
+        : { ...o.payment, customerSays: b.outcome, reportedAt: Date.now() };
+      const previous = orders;
+      orders = orders.map(x => x.id === o.id ? { ...x, payment } : x); // revision unchanged so the owner's open card stays valid
+      try { save(); } catch (e) { orders = previous; throw e; }
+      return json(res, 200, { ok: true, method: payment.method });
+    }
 
     const feedbackMatch=p.match(/^\/api\/feedback\/([a-f0-9]{64})$/);
     if(feedbackMatch&&["GET","POST"].includes(m)){
