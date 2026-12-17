@@ -1,16 +1,17 @@
 # Bake n Bliss: cafe ordering app
 
 Guests scan the cafe QR code and order. No table number is required. The order appears live on your owner page.
-You tap **Mark ready** to open the customer’s WhatsApp message, then **Mark delivered** after receiving payment. No database to install, no dependencies.
+You tap **Mark ready** to open the customer’s WhatsApp message, then **Mark delivered** after receiving payment. No database to install. Payment QR codes are generated locally.
 
 ## Run it on your computer
+    npm ci
     OWNER_PASSWORD="choose-a-long-password" node server.js
 Open http://localhost:3000 (guests) and http://localhost:3000/owner (you). Needs Node 18 or newer.
 
 ## Put it online (needed for QR codes to work)
 Use any host that runs Node and offers permanent storage (Railway, Render, Fly.io, a small VPS).
 1. Upload this folder, or push it to GitHub and connect it to the host.
-2. Start command: `node server.js`
+2. Install command: `npm ci`. Start command: `node server.js`
 3. Environment variables:
    - `OWNER_PASSWORD`  your password, at least 8 characters (required)
    - `DATA_DIR`        a folder on a persistent disk, for example `/data`, so orders survive restarts
@@ -294,3 +295,13 @@ Dismissals apply only to the current visit. The popup appears again on a fresh p
 The See offers strip stays sticky directly beneath the site header. Category filters sit below both bars. ResizeObserver measures their actual heights across phone/desktop layouts and when the offer strip appears/disappears, updating sticky and anchor-scroll offsets without leaving a gap when no offers are live.
 
 Inline offer cards have extra space above the offers heading (32px desktop, 24px phone), a continuous slow gold sheen and sparse edge sparkles. Decorations do not intercept clicks or change card dimensions. Reduced-motion preferences keep the decoration static; the popup glitter remains a brief opening burst.
+
+
+## Location-based payment
+Customers can order from any distance. Guest orders **under 300 metres** use **Counter payment**. Orders **300 metres or farther away** use **UPI Payment**; there is no maximum ordering distance. The server validates fresh coordinates and determines the payment method; a client-supplied payment choice is ignored. Location is used only to select the payment route, not to enforce an ordering area. Browser coordinates are not proof of physical presence. Owner-created orders use counter payment.
+
+The café's payment destination is configured in `payment-config.json`: `akshayyadav0777@ybl`, with the display name `Bake n Bliss`. Railway Variables `UPI_VPA` and `UPI_NAME` override these defaults. An explicitly empty `UPI_VPA` disables online payment: nearby orders still work, while distant orders are rejected with an explanation rather than silently switching to counter payment. The configured ID has not been verified against a bank; check the recipient shown in the payment app before launch.
+
+Customers with UPI orders see a locally generated, amount-specific QR and an Open UPI app link. The dashboard and history show **UPI Payment** or **Counter payment**. “I have paid” is self-reported, explicitly shown as such, and never confirms money received. Staff must verify receipt before marking delivered. No gateway/webhook verification is included.
+
+Editing a UPI order switches it to counter payment, preserves the previous payment report for reconciliation, disables further online payment requests and removes the QR/link on the customer's next status refresh (every three seconds). The app rechecks the latest order before opening a UPI link. A QR already scanned or saved outside the website cannot be revoked: reconcile any previous UPI transfer before collecting again. Cancelled and delivered orders also stop serving QR codes. Only the latest order ID is saved for same-tab tracking; payment details are refreshed from the server.

@@ -20,6 +20,7 @@ function editOrder(order,body,itemMap,now=Date.now(),priceOrder=null){
  if(body.revision!==(order.revision||1))throw new OrderEntryError('This order changed. Close the form and reopen Edit to review the latest details.',409);
  const details=orderDetails(body,itemMap,order);
  const next={...order,...details,...(priceOrder?priceOrder(details):{}),status:'new',revision:(order.revision||1)+1,updatedAt:now};
+ if(order.payment?.method==='upi')next.payment={method:'counter',reason:'order_edited',switchedAt:now,previousPayment:{...order.payment}};
  delete next.readyAt;delete next.deliveredAt;delete next.paymentConfirmedAt;
  return next;
 }

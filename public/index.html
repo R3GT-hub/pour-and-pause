@@ -596,8 +596,8 @@ const tot=()=>Object.entries(cart).reduce((sum,[n,q])=>sum+(find(n)?.[2]||0)*q,0
 function bar(){const c=cnt();$("#bar").hidden=!MENU.length||!acceptingOrders||!c||$("#dlg").open;$("#count").textContent=`View order (${c})`;$("#sum").textContent=money(tot())}
 let checkoutBusy=false;
 async function checkoutLocation(){
- const r=await fetch('/api/order-location');if(!r.ok)throw new Error('Could not check the ordering area. Please try again.');
- const policy=await r.json();if(policy.required!==true)throw new Error('Could not check the ordering area. Please try again.');
+ const r=await fetch('/api/order-location');if(!r.ok)throw new Error('Could not check payment options. Please try again.');
+ const policy=await r.json();if(policy.required!==true)throw new Error('Could not check payment options. Please try again.');
  if(!navigator.geolocation)throw new Error('Location is unavailable in this browser. Please use a supported browser or order at the counter.');
  return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(position=>resolve({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy,timestamp:position.timestamp}),error=>reject(new Error(error.code===1?'Allow location access in your browser settings to place an order. You can also order at the counter.':error.code===3?'Location check timed out. Please try again or order at the counter.':'Could not get your location. Enable precise location and try again, or order at the counter.')),{enableHighAccuracy:true,maximumAge:0,timeout:15000}));
 }
@@ -606,7 +606,7 @@ if(!ents.length){$("#dlg").close();return}
 $("#sheet").innerHTML=`<h2>Your order</h2>${ents.map(([n,q])=>`<div class="row"><span>${esc(itemTitle(n))}</span><span class="qty">${ctl(n)}<span class="price">${money(find(n)[2]*q)}</span></span></div>`).join("")}
 <div id="offerBreakdown" aria-live="polite"></div><div class="row total checkout-total"><span>Amount to pay</span><span id="checkoutTotal">${money(tot())}</span></div>
 <input id="gname" class="field" autocomplete="name" placeholder="Your name" aria-label="Your name"><input id="gphone" class="field" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Phone number" aria-label="Phone number"><textarea id="note" rows="2" placeholder="Note for the kitchen (allergies, less sugar…)" aria-label="Order note"></textarea><p id="err" class="err" role="alert"></p>
-<p id="locationHelp" style="font-size:12px;line-height:1.6;color:var(--muted)">Ordering is available within 1 km of our cart. Allow location when placing your order, or order at the counter.</p><button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
+<p id="locationHelp" style="font-size:12px;line-height:1.6;color:var(--muted)">Order from anywhere. Under 300 m: pay at the counter. At 300 m or farther: pay using UPI. Allow location to select your payment method.</p><button class="cta" id="place">Place order</button><button class="cta ghost" id="close">Keep browsing</button>`;
 const p=$("#place"),g=$("#gname"),ph=$("#gphone"),nt=$("#note");g.value=guest.name;ph.value=guest.phone;nt.value=guest.note;
 const upd=()=>{guest.name=g.value.trim();guest.phone=ph.value.trim();guest.note=nt.value};
 [g,ph,nt].forEach(el=>el.oninput=upd);
@@ -615,11 +615,46 @@ checkoutBusy=true;$('#err').textContent='';document.querySelectorAll('#sheet but
 try{const location=await checkoutLocation();if(!acceptingOrders)throw new Error('Orders are paused. Please ask a staff member.');p.textContent="Sending…";const r=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:guest.name,phone:guest.phone,note:guest.note,location,quoteKey:currentQuote.quoteKey,items:Object.entries(cart).map(([n,q])=>({n,q}))})});const j=await r.json();if(!r.ok){if(j.code==="ORDERS_PAUSED")setOrdering(false);if(j.code==="PRICE_CHANGED"&&j.quote){currentQuote=j.quote;renderQuote(j.quote)}throw new Error(j.error||"Something went wrong")}done(j)}catch(e){$("#err").textContent=e.message=="Failed to fetch"?"No connection. Please try again.":e.message;}finally{checkoutBusy=false;document.querySelectorAll('#sheet button,#sheet input,#sheet textarea').forEach(el=>el.disabled=false);updateCheckout()}};
 $("#close").onclick=()=>$("#dlg").close();renderQuote(localOfferPrice());refreshQuote();updateCheckout()}
 const guest={name:"",phone:"",note:""};
-let poll=null;
-function done(j){cart={};saveCart();guest.note="";
-$("#sheet").innerHTML=`<div class="big">#${j.no}</div><h2>Order received</h2><p id="progressCopy">We’re preparing it now.</p><p class="status" id="st">Status: Preparing</p><button class="cta ghost" id="close">Back to menu</button>`;
-$("#close").onclick=()=>$("#dlg").close();list();clearInterval(poll);
-poll=setInterval(async()=>{try{const s=await(await fetch("/api/orders/"+j.id+"/status")).json();if(["new","ready","delivered","cancelled"].includes(s.status)){const e=$("#st"),copy=$("#progressCopy");if(e)e.textContent=s.status==="cancelled"?"Status: Cancelled":s.status==="ready"?"Status: Ready for collection":s.status==="delivered"?"Delivered. Enjoy!":"Status: Preparing";if(copy)copy.textContent=s.status==="cancelled"?"This order has been cancelled. Please contact the café if you need help.":s.status==="ready"?"Your order is ready. Please collect and pay at the counter.":s.status==="delivered"?"Thank you for visiting Bake n Bliss!":"We’re preparing it now.";if(["delivered","cancelled"].includes(s.status))clearInterval(poll)}}catch(_){}},5000)}
+let poll=null,trackedOrder=null,receiptVersion=0;
+function rememberOrder(id){try{if(id)sessionStorage.setItem('bnb-order',id);else sessionStorage.removeItem('bnb-order');sessionStorage.removeItem('bnb-pay');sessionStorage.removeItem('bnb-paying')}catch(_){}}
+function paymentBox(o){
+ if(['cancelled','delivered'].includes(o.status))return '';
+ if(o.paymentMethod!=='upi')return '<p><strong>Pay at counter</strong></p>'+(o.edited?'<p>Your order was edited. Online payment is no longer available. '+(o.previousCustomerSays==='paid'?'If you already paid using UPI, show the payment to our staff before paying again.':'Please pay the updated amount at the counter. If you already paid, let our staff know.')+'</p>':'');
+ if(o.customerSays==='paid')return '<p role="status">You reported a UPI payment. Our staff will confirm receipt. Please do not pay again.</p>';
+ if(!o.upiUrl)return '<p>Online payment is unavailable. Please contact our staff.</p>';
+ return '<p><strong>Pay using UPI · '+money(o.total)+'</strong></p><img style="display:block;width:240px;max-width:100%;margin:12px auto;background:white" src="/api/orders/'+o.id+'/payment-qr?revision='+o.revision+'" alt="Scan to pay '+esc(money(o.total))+' using UPI"><a class="cta" id="payUpi" href="'+esc(o.upiUrl)+'">Open UPI app</a><p>Scan with your UPI app or tap above. Check the café name and amount before paying.</p><button class="cta ghost" id="reportPaid">I have paid</button><p id="payError" role="alert"></p>';
+}
+function renderReceived(o){
+ const slot=$('#trackedOrder');if(!slot||slot.dataset.id!==o.id)return;
+ const terminal=['delivered','cancelled'].includes(o.status);
+ $('#st').textContent=o.status==='cancelled'?'Status: Cancelled':o.status==='ready'?'Status: Ready for collection':o.status==='delivered'?'Delivered. Enjoy!':'Status: Preparing';
+ $('#progressCopy').textContent=o.status==='cancelled'?'This order has been cancelled. Contact the café if you have already paid.':o.status==='delivered'?'Thank you for visiting Bake n Bliss!':o.status==='ready'?(o.paymentMethod==='upi'?'Your order is ready. Please collect it and show your UPI payment to our staff.':'Your order is ready. Please collect and pay at the counter.'):'We’re preparing it now.';
+ const key=JSON.stringify([o.revision,o.paymentMethod,o.customerSays,o.status,!!o.upiUrl]);
+ if($('#paymentBox').dataset.key!==key){$('#paymentBox').innerHTML=paymentBox(o);$('#paymentBox').dataset.key=key}
+ if(terminal){clearInterval(poll);rememberOrder(null)}
+}
+async function refreshReceived(id,version){
+ const r=await fetch('/api/orders/'+id+'/status');if(!r.ok)throw Error('Could not refresh your order.');const o=await r.json();
+ if(version===receiptVersion){trackedOrder=o;renderReceived(o)}return o;
+}
+function showReceived(o){
+ const version=++receiptVersion;trackedOrder=o;clearInterval(poll);
+ $('#sheet').innerHTML='<div id="trackedOrder" data-id="'+o.id+'"><div class="big">#'+o.no+'</div><h2>Order received</h2><p id="progressCopy"></p><p class="status" id="st"></p><div id="paymentBox"></div><button class="cta ghost" id="close">Back to menu</button></div>';
+ $('#close').onclick=()=>$('#dlg').close();renderReceived(o);
+ if(!['delivered','cancelled'].includes(o.status))poll=setInterval(()=>refreshReceived(o.id,version).catch(()=>{if(version===receiptVersion&&$('#paymentBox')){$('#paymentBox').innerHTML='<p>Reconnecting to check your payment options…</p>';delete $('#paymentBox').dataset.key}}),3000);
+}
+function done(j){cart={};saveCart();guest.note='';rememberOrder(j.id);showReceived(j);list()}
+document.addEventListener('click',async e=>{
+ const pay=e.target.closest('#payUpi'),report=e.target.closest('#reportPaid');if(!pay&&!report)return;e.preventDefault();
+ const current=trackedOrder,version=receiptVersion;if(!current)return;if(report)report.disabled=true;
+ try{
+  const fresh=await refreshReceived(current.id,version);
+  if(version!==receiptVersion||!$('#trackedOrder')||fresh.paymentMethod!=='upi'||!fresh.upiUrl||fresh.customerSays==='paid')return;
+  if(pay){window.location.href=fresh.upiUrl;return}
+  const r=await fetch('/api/orders/'+fresh.id+'/payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({outcome:'paid',revision:fresh.revision})});const j=await r.json();if(!r.ok)throw Error(j.error||'Could not save your payment response.');
+  if(version===receiptVersion){trackedOrder=j;renderReceived(j)}
+ }catch(err){if(version===receiptVersion&&$('#payError'))$('#payError').textContent=err.message==='Failed to fetch'?'Check your connection and try again.':err.message}finally{if(report&&report.isConnected)report.disabled=false}
+});
 $("#open").onclick=()=>{if(!acceptingOrders)return;sheet();$("#dlg").showModal();bar()};
 $("#dlg").addEventListener("close",()=>{list()});
 $("#dlg").addEventListener("cancel",e=>{if(checkoutBusy)e.preventDefault()});
@@ -644,9 +679,9 @@ async function loadOrdering(){
 }
 loadOrdering();setInterval(loadOrdering,4000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadOrdering();});
-function loadMenu(){return fetch("/api/menu").then(r=>r.json()).then(m=>{MENU=m;renderOffers();if(cat!=="jars"&&cat>=visibleMenu().length)cat=-1;for(const n in cart){const it=find(n);if(!it||it[5]||it[2]===null)delete cart[n]}saveCart();tabs();list();if($("#dlg").open)sheet()})}
+function loadMenu(){return fetch("/api/menu").then(r=>r.json()).then(m=>{MENU=m;renderOffers();if(cat!=="jars"&&cat>=visibleMenu().length)cat=-1;for(const n in cart){const it=find(n);if(!it||it[5]||it[2]===null)delete cart[n]}saveCart();tabs();list();if($("#dlg").open&&$("#place"))sheet()})}
 loadOffers();setInterval(loadOffers,15000);
-loadMenu().catch(()=>{$("#list").textContent="Could not load the menu. Please refresh."});
+loadMenu().then(async()=>{let id;try{id=sessionStorage.getItem('bnb-order')}catch(_){}if(!/^[a-f0-9]{12}$/.test(id||''))return;const version=receiptVersion;try{const r=await fetch('/api/orders/'+id+'/status');if(r.status===404){rememberOrder(null);return}if(!r.ok)return;const o=await r.json();if(version!==receiptVersion||$('#dlg').open)return;if(['cancelled','delivered'].includes(o.status)){rememberOrder(null);return}showReceived(o);$('#dlg').showModal();bar()}catch(_){}}).catch(()=>{$('#list').textContent='Could not load the menu. Please refresh.'});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#dlg").open)loadMenu().catch(()=>{})});
 
 function localOfferPrice(){return BnBOffers.price(Object.entries(cart).map(([n,q])=>({n,q,amt:(find(n)?.[2]||0)*q})),MENU,availableOffers,Date.now()+offerClockOffset)}

@@ -1,8 +1,9 @@
-// Bake n Bliss: ordering server. No dependencies, needs Node 18 or newer.
+// Bake n Bliss: ordering server. Run npm install first; needs Node 18 or newer.
 // Paytm remains inactive; the earlier integration is preserved in deferred-paytm.patch.
 // Start with:  OWNER_PASSWORD="your-long-password" node server.js
 process.env.TZ = process.env.TZ || "Asia/Kolkata";
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
+const QRCode=require('qrcode');
 
 const { createExpenseStore, ExpenseError, categories, paymentMethods } = require("./expenses");
 const { hideOrderHistory, OrderHistoryError } = require("./order-history");
@@ -21,6 +22,15 @@ const PORT = process.env.PORT || 3000;
 const PASS = process.env.OWNER_PASSWORD;
 const DATA = process.env.DATA_DIR || path.join(__dirname, "data");
 if (!PASS || PASS.length < 8) { console.error("Set OWNER_PASSWORD (at least 8 characters)."); process.exit(1); }
+const paymentConfig=require('./payment-config.json');
+const UPI_VPA=(process.env.UPI_VPA??paymentConfig.upiVpa??'').trim(),UPI_NAME=(process.env.UPI_NAME??paymentConfig.upiName??'Bake n Bliss').trim();
+if(UPI_VPA&&!/^[\w.\-]{2,256}@[a-zA-Z0-9]{2,64}$/.test(UPI_VPA)){console.error('UPI_VPA looks invalid.');process.exit(1)}
+function guestOrder(o){
+ const paymentMethod=o.payment?.method||'counter';
+ const result={id:o.id,no:o.no,status:o.status,revision:o.revision||1,total:o.total,paymentMethod,customerSays:o.payment?.customerSays||null,edited:o.payment?.reason==='order_edited',previousCustomerSays:o.payment?.previousPayment?.customerSays||null};
+ if(paymentMethod==='upi'&&UPI_VPA&&!['cancelled','delivered'].includes(o.status))result.upiUrl='upi://pay?'+new URLSearchParams({pa:UPI_VPA,pn:UPI_NAME,am:o.total.toFixed(2),cu:'INR',tr:o.id+'r'+(o.revision||1),tn:'BnB order #'+o.no});
+ return result;
+}
 
 fs.mkdirSync(DATA, { recursive: true });
 const testDataCleanup=applyTestDataCleanup(DATA);
@@ -97,14 +107,14 @@ const cookies = req => Object.fromEntries((req.headers.cookie || "").split(";").
 const authed = req => (sessions.get(cookies(req).sid) || 0) > Date.now();
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash("sha256").update(a).digest(), crypto.createHash("sha256").update(b).digest());
 
-function makeOrder(b) {
+function makeOrder(b,paymentMethod='counter') {
   const details=orderDetails(b,ITEM),priced=quote(details,MENU,offerStore.list());requireQuote(b,priced);
   const {name,phone,note}=details;
   const now = Date.now();
   return {
     feedbackToken:crypto.randomBytes(32).toString("hex"),
     id: crypto.randomBytes(6).toString("hex"), no: orders.reduce((max,o)=>dayKey(o.ts)===dayKey(now)&&Number.isSafeInteger(o.no)?Math.max(max,o.no):max,0)+1,
-    ts: now, name, phone, ...priced, note, status: "new", revision:1,
+    ts: now, name, phone, ...priced, note, status: "new", revision:1,payment:{method:paymentMethod},
   };
 }
 
@@ -171,16 +181,35 @@ http.createServer(async (req, res) => {
     if (m == "POST" && p == "/api/orders") {
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       if (limited("o" + ipOf(req), 6, 600e3)) return json(res, 429, { error: "Too many orders. Please ask a staff member." });
-      let o; try { const body=await readBody(req);locationPolicy.validate(body?.location);o=makeOrder(body); } catch (e) { if(e instanceof OfferError)throw e;if(e instanceof OrderLocationError)return json(res,e.status,{code:e.code,error:e.message});return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
+      let o; try { const body=await readBody(req);const {paymentMethod}=locationPolicy.validate(body?.location);if(paymentMethod==='upi'&&!UPI_VPA)return json(res,503,{code:'UPI_UNAVAILABLE',error:'Online UPI payment is unavailable. Please visit the counter to order.'});o=makeOrder(body,paymentMethod); } catch (e) { if(e instanceof OfferError)throw e;if(e instanceof OrderLocationError)return json(res,e.status,{code:e.code,error:e.message});return json(res, 400, { error: e instanceof OrderEntryError ? e.message : typeof e == "string" ? e : "Bad request" }); }
       // Recheck after reading the body: the owner may have paused during upload.
       if (!acceptingOrders) return json(res, 503, { code: "ORDERS_PAUSED", error: pausedMessage });
       const rollbackCustomer = customerHistory.assign(o);
       orders.push(o);
       try { save(); } catch (e) { orders.pop(); rollbackCustomer(); throw e; }
-      return json(res, 201, { id: o.id, no: o.no });
+      return json(res, 201, guestOrder(o));
     }
     let r = p.match(/^\/api\/orders\/([0-9a-f]{12})\/status$/);
-    if (m == "GET" && r) { const o = orders.find(x => x.id == r[1]); return o ? json(res, 200, { status: o.status }) : json(res, 404, { error: "Not found" }); }
+    if (m == "GET" && r) { const o = orders.find(x => x.id == r[1]); return o ? json(res, 200, guestOrder(o)) : json(res, 404, { error: "Not found" }); }
+    const qrMatch=p.match(/^\/api\/orders\/([0-9a-f]{12})\/payment-qr$/);
+    if(m==='GET'&&qrMatch){
+      if(limited('qr'+ipOf(req),120,60000))return json(res,429,{error:'Please wait before refreshing the payment QR.'});
+      const o=orders.find(x=>x.id===qrMatch[1]);if(!o)return json(res,404,{error:'Not found'});
+      const payment=guestOrder(o);if(!payment.upiUrl||String(payment.revision)!==url.searchParams.get('revision'))return json(res,409,{error:'Online payment is no longer available. Refresh your order.'});
+      const svg=await QRCode.toString(payment.upiUrl,{type:'svg',margin:4,width:240});
+      res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(svg);
+    }
+    const paymentMatch=p.match(/^\/api\/orders\/([0-9a-f]{12})\/payment$/);
+    if(m==='POST'&&paymentMatch){
+      if(limited('payment'+ipOf(req),120,600000))return json(res,429,{error:'Too many attempts. Please try again later.'});
+      let b;try{b=await readBody(req,2000)}catch(_){return json(res,400,{error:'Invalid payment response.'})}
+      const o=orders.find(x=>x.id===paymentMatch[1]);if(!o)return json(res,404,{error:'Not found'});
+      if(o.payment?.method!=='upi'||['cancelled','delivered'].includes(o.status)||b.revision!==(o.revision||1))return json(res,409,{error:'The order changed. Refresh it before paying.'});
+      if(!['paid','unpaid'].includes(b.outcome))return json(res,400,{error:'Invalid payment response.'});
+      const next={...o,payment:{...o.payment,customerSays:b.outcome,reportedAt:Date.now()}},previous=orders;
+      orders=orders.map(x=>x.id===o.id?next:x);try{save()}catch(e){orders=previous;throw e}
+      return json(res,200,guestOrder(next));
+    }
 
     const feedbackMatch=p.match(/^\/api\/feedback\/([a-f0-9]{64})$/);
     if(feedbackMatch&&["GET","POST"].includes(m)){
