@@ -7,3 +7,20 @@ test('preparing orders and invalid recipients do not expose receipt links',()=>{
 
 test('ready messages request collection and payment without claiming delivery',()=>{const text=new URL(whatsappReceipt({...order,status:'ready'})).searchParams.get('text');assert.match(text,/Your order is ready/);assert.match(text,/Amount due: ₹237/);assert.match(text,/collect your order and pay/);assert.doesNotMatch(text,/Status: Delivered|Payment received/i)});
 test('delivered receipts show payment received only when confirmed by the owner',()=>{const text=new URL(whatsappReceipt({...order,paymentConfirmedAt:1234})).searchParams.get('text');assert.match(text,/Status: Delivered/);assert.match(text,/Payment received/)});
+
+test('ready UPI orders reported paid request collection only without an amount due or claiming verified receipt',()=>{
+ for(const paymentState of [{payment:{method:'upi',customerSays:'paid'}},{payment:{method:'upi'},paymentConfirmedAt:1234}]){
+  const text=new URL(whatsappReceipt({...order,status:'ready',...paymentState})).searchParams.get('text');
+  assert.match(text,/Please collect your order\./);assert.doesNotMatch(text,/Amount due|pay at|complete your UPI payment|Payment received/i);assert.match(text,/2 × Butter Croissant — ₹138/);
+ }
+});
+test('unpaid UPI orders retain amount due and ask for UPI payment rather than counter payment',()=>{
+ for(const customerSays of [undefined,'unpaid']){
+  const text=new URL(whatsappReceipt({...order,status:'ready',payment:{method:'upi',customerSays}})).searchParams.get('text');
+  assert.match(text,/Amount due: ₹237/);assert.match(text,/complete your UPI payment and collect your order/);assert.doesNotMatch(text,/pay at the café counter/);
+ }
+});
+test('edited UPI orders switched to counter keep the counter payment instructions',()=>{
+ const text=new URL(whatsappReceipt({...order,status:'ready',payment:{method:'counter',reason:'order_edited',previousPayment:{method:'upi',customerSays:'paid'}}})).searchParams.get('text');
+ assert.match(text,/Amount due: ₹237/);assert.match(text,/collect your order and pay at the café counter/);
+});

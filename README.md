@@ -85,7 +85,7 @@ Paytm remains inactive. Its earlier implementation is preserved in deferred-payt
 
 After **Mark ready** is saved successfully, the owner dashboard opens a WhatsApp chat addressed to that order’s customer. The owner must tap **Send**, using their logged-in WhatsApp or WhatsApp Business account. The website cannot choose the sending account, send automatically or track WhatsApp delivery.
 
-The ready message includes the order reference, date, quantities, saved final prices, **Amount due**, collection/payment instructions, a personalized BnB closing and the feedback link. Local 10-digit numbers default to India (+91); international numbers should include their country code. The customer’s number must have WhatsApp.
+The ready message includes the order reference, date, quantities, saved final prices, collection/payment instructions, a personalized BnB closing and the feedback link. For UPI orders reported paid (or confirmed by the owner), it says **Please collect your order.** and omits **Amount due**. Unpaid UPI orders retain the amount due and a UPI payment reminder; counter orders retain the counter payment reminder. A customer report still does not verify receipt of money. Local 10-digit numbers default to India (+91); international numbers should include their country code. The customer’s number must have WhatsApp.
 
 If WhatsApp does not open, tap **Open WhatsApp** in the centered dialog or use the link on the ready order card. Opening a draft does not mean it was sent. A failed status save does not open a message. Repeated ready requests retain the timestamp and do not reopen the draft automatically.
 
