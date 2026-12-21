@@ -7,7 +7,7 @@ const QRCode=require('qrcode');
 
 const { createExpenseStore, ExpenseError, categories, paymentMethods } = require("./expenses");
 const { hideOrderHistory, OrderHistoryError } = require("./order-history");
-const {applyBeveragesUpdate,separateCookiesAndChocolates,applyBaklavaUpdate} = require("./menu-updates");
+const {applyBeveragesUpdate,separateCookiesAndChocolates,applyBaklavaUpdate,applyBakeryPriceUpdate} = require("./menu-updates");
 const { OrderStatusError, transitionOrder } = require("./order-status");
 const { FeedbackError, ensureFeedbackToken, feedbackUrl, submitFeedback } = require("./feedback");
 const { createCustomerHistory, customerKey } = require("./customer-history");
@@ -89,6 +89,7 @@ try { MENU = cleanMenu(JSON.parse(fs.readFileSync(MENU_FILE, "utf8"))); }
 catch(e) { if(e.code!=="ENOENT")throw new Error("Cannot read the saved menu. Restore menu.json before restarting."); MENU = cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname, "menu.json"), "utf8"))); }
 MENU=applyBeveragesUpdate(DATA,MENU,cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname,"menu.json"),"utf8"))));
 MENU=applyBaklavaUpdate(DATA,MENU,cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname,"menu.json"),"utf8"))));
+MENU=applyBakeryPriceUpdate(DATA,MENU);
 const itemMap = () => new Map(MENU.flatMap(g => g.i).map(x => [x[0], x])); // prices are decided here, never by the browser
 let ITEM = itemMap();
 

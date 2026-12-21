@@ -42,4 +42,21 @@ function applyBaklavaUpdate(dir,current,template){
  fs.writeFileSync(marker+'.tmp',BAKLAVA_VERSION);fs.renameSync(marker+'.tmp',marker);
  return next;
 }
-module.exports={applyBeveragesUpdate,separateCookiesAndChocolates,applyBaklavaUpdate,BAKLAVA_VERSION,VERSION};
+const BAKERY_PRICE_VERSION='bakery-prices-2026-12-21';
+const BAKERY_PRICES={"Double Chocolate Muffin":39,"Banana Walnut Muffin":39,"white chocolate doughnut":49,"dark chocolate doughnut":49,"Chocolate Lava":59,"Jeera Cookie":120,"Butter Cookie":140,"Coconut Cookie":140,"Oatmeal Cookie":160,"Chocolate Chip Cookie":160,"Pistachio Cookie":220,"Coconut Chocolate":160,"Almond Chocolate":200,"Pistachio Chocolate":240,"Veg Puff":39,"Paneer Puff":59};
+function applyBakeryPriceUpdate(dir,current){
+ const file=path.join(dir,'menu.json'),marker=path.join(dir,BAKERY_PRICE_VERSION+'.applied');
+ try{if(fs.readFileSync(marker,'utf8')!==BAKERY_PRICE_VERSION)throw new Error('Invalid bakery price update marker.');return current}catch(e){if(e.code!=='ENOENT')throw e}
+ const prices=new Map(Object.entries(BAKERY_PRICES).map(([name,price])=>[name.toLowerCase(),price]));
+ const next=current.map(g=>({...g,i:g.i.map(item=>{
+  const price=g.s==='bakery'?prices.get(String(item[0]).trim().toLowerCase()):undefined;
+  if(price===undefined)return [...item];
+  const updated=[...item];updated[2]=price;return updated;
+ })}));
+ const backup=file+'.before-'+BAKERY_PRICE_VERSION;
+ if(fs.existsSync(file)&&!fs.existsSync(backup))fs.copyFileSync(file,backup);
+ fs.writeFileSync(file+'.tmp',JSON.stringify(next));fs.renameSync(file+'.tmp',file);
+ fs.writeFileSync(marker+'.tmp',BAKERY_PRICE_VERSION);fs.renameSync(marker+'.tmp',marker);
+ return next;
+}
+module.exports={applyBeveragesUpdate,separateCookiesAndChocolates,applyBaklavaUpdate,applyBakeryPriceUpdate,BAKERY_PRICES,BAKERY_PRICE_VERSION,BAKLAVA_VERSION,VERSION};

@@ -23,7 +23,7 @@ test('invalid marker is not silently treated as an unapplied update',()=>fixture
 
 test('live bakery additions, current selling prices and pack sizes replace the retired menu',()=>{
  const bakery=template.filter(g=>g.s==='bakery').flatMap(g=>g.i),items=new Map(bakery.map(i=>[i[0],i]));assert.equal(bakery.length,59);
- for(const [n,p] of [['chocolate Tart',49],['Fruit Tart',49],['white chocolate doughnut',59],['dark chocolate doughnut',59],['Butter Croissant',79],['Chocolate Croissant',89],['Double Chocolate Muffin',49],['Banana Walnut Loaf',180],['Marble Loaf',160],['Plum Loaf',240],['Cheese Garlic Toast',109],['Almond Chocolate',220],['Pistachio Chocolate',240]])assert.equal(items.get(n)?.[2],p,n);
+ for(const [n,p] of [['chocolate Tart',49],['Fruit Tart',49],['white chocolate doughnut',49],['dark chocolate doughnut',49],['Butter Croissant',79],['Chocolate Croissant',89],['Double Chocolate Muffin',39],['Banana Walnut Loaf',180],['Marble Loaf',160],['Plum Loaf',240],['Cheese Garlic Toast',109],['Almond Chocolate',200],['Pistachio Chocolate',240]])assert.equal(items.get(n)?.[2],p,n);
  for(const n of ['Chocolate Chip Cookie','Oatmeal Cookie','Butter Cookie','Coconut Cookie','Jeera Cookie','Pistachio Cookie'])assert.equal(items.get(n)[1],'250 g pack');
  for(const n of ['Avocado Toast','Jumbo Bread','Brown Bread','Multigrain Bread','Focaccia Bread'])assert(!items.has(n));
  assert.equal(items.get('Veg Puff')[1],'veg roll');assert.equal(items.get('Veg Puff')[3],'bestseller');
