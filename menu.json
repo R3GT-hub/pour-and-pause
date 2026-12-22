@@ -73,6 +73,24 @@
         "cake",
         0,
         ""
+      ],
+      [
+        "Blueberry Muffin",
+        "A golden muffin with juicy blueberries.",
+        40,
+        "",
+        "cake",
+        0,
+        ""
+      ],
+      [
+        "Strawberry Muffin",
+        "A soft golden muffin with strawberry pieces.",
+        40,
+        "",
+        "cake",
+        0,
+        ""
       ]
     ]
   },

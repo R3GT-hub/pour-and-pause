@@ -12,7 +12,7 @@ test('removes retired products, moves renamed kunafa and Lotus to jars, and roun
  assert.deepEqual(old,snapshot);assert.deepEqual(reviseMenu(next),next);
 });
 test('bundled menu has the final products, packs and prices and no price ending in nine',()=>{
- const menu=require('../menu.json'),items=new Map(menu.flatMap(g=>g.i).map(i=>[i[0],i]));assert.equal(items.size,84);
+ const menu=require('../menu.json'),items=new Map(menu.flatMap(g=>g.i).map(i=>[i[0],i]));assert.equal(items.size,86);
  for(const n of REMOVED)assert(!Array.from(items.keys()).some(k=>k.toLowerCase()===n));
  for(const i of items.values())assert(i[2]===null||i[2]%10!==9,i[0]);
  for(const [n,p] of [['Double Chocolate Muffin',40],['Chocolate Lava',60],['Veg Puff',40],['Paneer Puff',60],['Espresso',80],['Turkish Pistachio Baklava',1230],['Assorted Chocolates',180]])assert.equal(items.get(n)[2],p,n);

@@ -23,7 +23,7 @@ test('real server serves all homepage, beverage and bakery photos through explic
    assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.split('?')[0].slice(1))),asset);
   }
   const menu=require('../menu.json');
-  for(const [mapName,section,count] of [['BEVERAGE_PHOTOS','beverages',33],['BAKERY_PHOTOS','bakery',51]]){
+  for(const [mapName,section,count] of [['BEVERAGE_PHOTOS','beverages',33],['BAKERY_PHOTOS','bakery',53]]){
    const photoMatch=html.match(new RegExp('const '+mapName+'=(\\{[^\\n]+\\});'));assert(photoMatch,mapName+' missing');
    const photos=JSON.parse(photoMatch[1]),items=menu.filter(g=>g.s===section).flatMap(g=>g.i);
    assert.equal(items.length,count);assert.equal(new Set(Object.values(photos)).size,items.length-(section==='bakery'?1:0),'Each item needs its own photo; assorted chocolates use a three-photo composition');

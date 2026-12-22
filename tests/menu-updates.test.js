@@ -22,7 +22,7 @@ test('interrupted marker write can be retried without losing the original menu b
 test('invalid marker is not silently treated as an unapplied update',()=>fixture(dir=>{fs.writeFileSync(path.join(dir,VERSION+'.applied'),'invalid');assert.throws(()=>applyBeveragesUpdate(dir,template,template),/Invalid/)}));
 
 test('live bakery additions, current selling prices and pack sizes replace the retired menu',()=>{
- const bakery=template.filter(g=>g.s==='bakery').flatMap(g=>g.i),items=new Map(bakery.map(i=>[i[0],i]));assert.equal(bakery.length,51);
+ const bakery=template.filter(g=>g.s==='bakery').flatMap(g=>g.i),items=new Map(bakery.map(i=>[i[0],i]));assert.equal(bakery.length,53);
  for(const [n,p] of [['Butter Croissant',80],['Chocolate Croissant',90],['Double Chocolate Muffin',40],['Banana Walnut Loaf',180],['Marble Loaf',160],['Plum Loaf',240],['Cheese Garlic Toast',110],['Almond Chocolate',160],['Pistachio Chocolate',200],['Assorted Chocolates',180]])assert.equal(items.get(n)?.[2],p,n);
  for(const n of ['Chocolate Chip Cookie','Oatmeal Cookie','Butter Cookie','Coconut Cookie','Jeera Cookie','Pistachio Cookie'])assert.equal(items.get(n)[1],'250 g pack');
  for(const n of ['Avocado Toast','Jumbo Bread','Brown Bread','Multigrain Bread','Focaccia Bread'])assert(!items.has(n));

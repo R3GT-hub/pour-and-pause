@@ -314,3 +314,6 @@ The one-time `menu-revision-2026-12-22` update removes both doughnuts, Fresh Fru
 
 ### Baklava correction
 Turkish Pistachio Baklava is **500 g at ₹1,230**, correcting both the earlier ₹230 figure and the one-piece label. A separate one-time `baklava-500g-1230-2026-12-22` correction updates this product even if the main December 22 menu revision has already run. Other menu changes and historical order amounts are retained, and the saved menu is backed up before the correction.
+
+## Berry muffins - 22 December 2026
+Blueberry Muffin and Strawberry Muffin are added at ₹40 each in Muffins and Cupcakes, with matching product photographs. A one-time `berry-muffins-2026-12-22` saved-menu update adds missing variants without overwriting existing variant prices or availability. Existing banana-muffin removal and historical orders remain intact; the saved menu is backed up before the update.
