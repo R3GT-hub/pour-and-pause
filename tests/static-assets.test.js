@@ -23,12 +23,13 @@ test('real server serves all homepage, beverage and bakery photos through explic
    assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.split('?')[0].slice(1))),asset);
   }
   const menu=require('../menu.json');
-  for(const [mapName,section,count] of [['BEVERAGE_PHOTOS','beverages',33],['BAKERY_PHOTOS','bakery',59]]){
+  for(const [mapName,section,count] of [['BEVERAGE_PHOTOS','beverages',33],['BAKERY_PHOTOS','bakery',51]]){
    const photoMatch=html.match(new RegExp('const '+mapName+'=(\\{[^\\n]+\\});'));assert(photoMatch,mapName+' missing');
    const photos=JSON.parse(photoMatch[1]),items=menu.filter(g=>g.s===section).flatMap(g=>g.i);
-   assert.equal(items.length,count);assert.equal(new Set(Object.values(photos)).size,items.length,'Each item needs its own photo');
+   assert.equal(items.length,count);assert.equal(new Set(Object.values(photos)).size,items.length-(section==='bakery'?1:0),'Each item needs its own photo; assorted chocolates use a three-photo composition');
    const lookup=new Map(Object.entries(photos).map(([n,src])=>[n.toLowerCase(),src]));
    for(const item of items){
+    if(item[0]==='Assorted Chocolates'){assert.match(html,/chocolate-assortment/);continue;}
     const asset=lookup.get(item[0].toLowerCase());assert(asset,'Photo missing for '+item[0]);const response=await fetch(base+asset);assert.equal(response.status,200,asset);assert.equal(response.headers.get('content-type'),'image/jpeg');assert.equal(response.headers.get('x-content-type-options'),'nosniff');assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(path.join(root,'public',asset.slice(1))));
    }
    assert.equal((await fetch(base+Object.values(photos)[0],{method:'POST'})).status,404);

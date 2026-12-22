@@ -16,6 +16,7 @@ const { whatsappReceipt } = require("./whatsapp-receipt");
 const {applyTestDataCleanup}=require("./test-data-cleanup");
 const {createLocationPolicy,OrderLocationError}=require("./order-location");
 const {OfferError,createOfferStore,quote,requireQuote}=require("./offers");
+const {applyMenuRevision}=require('./menu-revision-2026-12-22');
 const locationPolicy=createLocationPolicy(require("./location-policy.json"));
 const ownerOrder = o => ({...o, customerId:customerHistory.customerId(o), lifetimeOrderCount:customerHistory.count(o), whatsappReceiptUrl:whatsappReceipt(o)});
 const PORT = process.env.PORT || 3000;
@@ -90,6 +91,7 @@ catch(e) { if(e.code!=="ENOENT")throw new Error("Cannot read the saved menu. Res
 MENU=applyBeveragesUpdate(DATA,MENU,cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname,"menu.json"),"utf8"))));
 MENU=applyBaklavaUpdate(DATA,MENU,cleanMenu(JSON.parse(fs.readFileSync(path.join(__dirname,"menu.json"),"utf8"))));
 MENU=applyBakeryPriceUpdate(DATA,MENU);
+MENU=applyMenuRevision(DATA,MENU);
 const itemMap = () => new Map(MENU.flatMap(g => g.i).map(x => [x[0], x])); // prices are decided here, never by the browser
 let ITEM = itemMap();
 
