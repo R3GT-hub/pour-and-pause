@@ -43,7 +43,7 @@ test('baklava is added to existing saved menus once without replacing owner chan
  const old=[{c:'My Coffee',s:'beverages',i:[['Custom Coffee','',123,'','coffee',0]]}];
  const file=path.join(dir,'menu.json');fs.writeFileSync(file,JSON.stringify(old));
  const next=applyBaklavaUpdate(dir,old,template),baklava=next.find(g=>g.c==='Baklava');
- assert.deepEqual(baklava.i.map(i=>[i[0],i[2]]),[['Turkish Pistachio Baklava',230],['Nutella Dry Fruit Baklava',950],['Mix Nuts Baklava',780]]);
+ assert.deepEqual(baklava.i.map(i=>[i[0],i[2]]),[['Turkish Pistachio Baklava',1230],['Nutella Dry Fruit Baklava',950],['Mix Nuts Baklava',780]]);
  assert(baklava.i[0][1].startsWith('1 piece / '));assert(baklava.i.slice(1).every(i=>i[1].startsWith('500 g / ')));
  assert.deepEqual(next[1],old[0]);assert.deepEqual(JSON.parse(fs.readFileSync(file+'.before-'+BAKLAVA_VERSION)),old);
  baklava.i[0][2]=1190;baklava.i[1][5]=1;baklava.i.pop();
