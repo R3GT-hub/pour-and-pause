@@ -6,7 +6,7 @@ test('removes retired products, moves renamed kunafa and Lotus to jars, and roun
  const old=oldMenu(),snapshot=structuredClone(old),next=reviseMenu(old),items=new Map(next.flatMap(g=>g.i).map(i=>[i[0],i]));
  for(const n of REMOVED)assert(!items.has(n),n);assert(!items.has('Chocolate Pistachio Kunafa'));
  for(const n of ['Dubai Pistachio Kunafa','Lotus Cheesecake']){assert.equal(items.get(n)[4],'jar');assert.equal(items.get(n)[6],'Jars');assert.equal(items.get(n)[2],120);}
- assert.equal(items.get('Dubai Pistachio Kunafa')[5],1);assert.equal(items.get('Turkish Pistachio Baklava')[2],1230);assert.match(items.get('Turkish Pistachio Baklava')[1],/^1 piece/);
+ assert.equal(items.get('Dubai Pistachio Kunafa')[5],1);assert.equal(items.get('Turkish Pistachio Baklava')[2],1230);assert.match(items.get('Turkish Pistachio Baklava')[1],/^500 g/);
  for(const [n,p] of [['Coconut Chocolate',140],['Almond Chocolate',160],['Pistachio Chocolate',200],['Assorted Chocolates',180]])assert.equal(items.get(n)[2],p);
  assert.match(items.get('Assorted Chocolates')[1],/coconut, almond and pistachio/);assert.equal(items.get('Coffee')[2],110);assert.equal(items.get('Custom Cake')[2],80);assert.equal(items.get('Custom Cake')[5],1);assert.equal(items.get('Matcha')[2],null);
  assert.deepEqual(old,snapshot);assert.deepEqual(reviseMenu(next),next);
